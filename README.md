@@ -1,28 +1,8 @@
-<!-- Kora brand: inline SVG with scoped animation CSS. -->
-<style>
-.kora-brand{display:flex;align-items:center;justify-content:center;background:#1A0F2E;border-radius:28px;padding:36px 24px}
-.kora-brand>a{display:flex;align-items:center;justify-content:center;gap:24px;text-decoration:none}
-.kora-brand .logo,.kora-brand .icon{cursor:pointer;overflow:visible;transition:transform .6s cubic-bezier(.22,1,.36,1)}
-.kora-brand .logo:hover,.kora-brand .icon:hover{transform:translateY(-6px) scale(1.04)}
-.kora-brand .o{transform-origin:212px 161px}
-.kora-brand .logo:hover .o{animation:beat 1.4s ease-in-out infinite}
-.kora-brand .logo:hover .s,.kora-brand .icon:hover .s{animation:pluck .7s ease-in-out infinite}
-.kora-brand .logo:hover .s:nth-of-type(2),.kora-brand .icon:hover .s:nth-of-type(2){animation-delay:.12s}
-.kora-brand .logo:hover .s:nth-of-type(3),.kora-brand .icon:hover .s:nth-of-type(3){animation-delay:.24s}
-@keyframes beat{50%{transform:scale(1.08)}}
-@keyframes pluck{25%{transform:translateX(4px)}75%{transform:translateX(-4px)}}
-@media (prefers-reduced-motion:reduce){.kora-brand .logo,.kora-brand .icon,.kora-brand .logo *,.kora-brand .icon *{animation:none!important;transition:none}}
-.kora-brand .logo{max-width:100%;height:auto;min-width:0}
-.kora-brand .tile{background:#FF6B5E;border-radius:40px;padding:22px;line-height:0;flex:none}
-@media (max-width:760px){.kora-brand>a{flex-wrap:wrap}}
-</style>
-
-<div class="kora-brand" align="center">
-  <a href="https://github.com/harmless-beep/Kora" aria-label="Kora home">
-    <div class="tile"><svg class="icon" aria-hidden="true" width="132" height="132" viewBox="0 0 160 160" fill="none" stroke="#1A0F2E" stroke-linecap="round"><circle cx="80" cy="80" r="59" stroke-width="28"/><path class="s" stroke-width="7" d="M59 48V112"/><path class="s" stroke-width="7" d="M80 39V121"/><path class="s" stroke-width="7" d="M101 48V112"/></svg></div>
-    <svg class="logo" role="img" aria-label="kora" width="640" viewBox="0 20 544 220" fill="none" stroke-width="28" stroke-linecap="round" stroke-linejoin="round"><path stroke="#FFF7F2" d="M20 44V220M104 102L34 163L108 220M315 102V220M315 152C315 120 340 102 374 102"/><circle stroke="#FFF7F2" cx="462" cy="161" r="59"/><path stroke="#FFF7F2" d="M522 102V220"/><g class="o"><circle stroke="#FF6B5E" cx="212" cy="161" r="59"/><path class="s" stroke="#FF6B5E" stroke-width="7" d="M191 129V193"/><path class="s" stroke="#FF6B5E" stroke-width="7" d="M212 120V202"/><path class="s" stroke="#FF6B5E" stroke-width="7" d="M233 129V193"/></g></svg>
+<p align="center">
+  <a href="https://github.com/harmless-beep/Kora">
+    <img src="assets/brand/kora-banner.svg" width="680" alt="Kora — native music player for YouTube Music and local files">
   </a>
-</div>
+</p>
 <p align="center">
   <strong>Hear every note. Follow every word.</strong><br>
   A native Rust player for YouTube Music and your local library.

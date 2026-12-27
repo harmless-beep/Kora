@@ -1,7 +1,8 @@
 <p align="center">
-  <img src="assets/icons/icon_256.png" width="88" alt="Kora">
+  <a href="https://github.com/harmless-beep/Kora">
+    <img src="assets/brand/kora-banner.svg" width="680" alt="Kora — 支持 YouTube Music 与本地曲库的原生音乐播放器">
+  </a>
 </p>
-<h1 align="center">Kora</h1>
 <p align="center">
   <strong>听见每个音符，跟上每一句歌词。</strong><br>
   用 Rust 打造的原生桌面播放器，YouTube Music 与本地曲库都能在这里听。

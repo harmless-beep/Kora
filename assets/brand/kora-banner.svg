@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 280" role="img" aria-label="Kora">
+  <rect width="800" height="280" rx="32" fill="#1A0F2E"/>
+  <rect x="40" y="40" width="200" height="200" rx="44" fill="#FF6B5E"/>
+  <g transform="translate(60 60)" fill="none" stroke="#1A0F2E" stroke-linecap="round">
+    <circle cx="80" cy="80" r="59" stroke-width="28"/>
+    <path stroke-width="7" d="M59 48V112"/>
+    <path stroke-width="7" d="M80 39V121"/>
+    <path stroke-width="7" d="M101 48V112"/>
+  </g>
+  <g transform="translate(280 40) scale(0.9)" fill="none" stroke-width="28" stroke-linecap="round" stroke-linejoin="round">
+    <path stroke="#FFF7F2" d="M20 44V220M104 102L34 163L108 220M315 102V220M315 152C315 120 340 102 374 102"/>
+    <circle stroke="#FFF7F2" cx="462" cy="161" r="59"/>
+    <path stroke="#FFF7F2" d="M522 102V220"/>
+    <circle stroke="#FF6B5E" cx="212" cy="161" r="59"/>
+    <path stroke="#FF6B5E" stroke-width="7" d="M191 129V193"/>
+    <path stroke="#FF6B5E" stroke-width="7" d="M212 120V202"/>
+    <path stroke="#FF6B5E" stroke-width="7" d="M233 129V193"/>
+  </g>
+</svg>
