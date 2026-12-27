@@ -57,7 +57,7 @@ Download the latest Windows build from [Releases](https://github.com/harmless-be
 | Portable executable | [`Kora-windows-x86_64.exe`](https://github.com/harmless-beep/Kora/releases/latest/download/Kora-windows-x86_64.exe) | Single `rustle.exe` binary — no installer required. |
 | Checksums | [`SHA256SUMS.txt`](https://github.com/harmless-beep/Kora/releases/latest/download/SHA256SUMS.txt) | Verify downloads with `Get-FileHash`. |
 
-Windows 10/11 x86_64. Keep `rustle-cleanup.exe` next to `rustle.exe` when using the MSI so the uninstaller can clear Kora data if you ask it to.
+Windows 10/11 x86_64. On uninstall, the MSI lets you choose whether to delete Kora settings, cache, and login data.
 
 > Kora is display-branded only: the running binary is still `rustle.exe` and existing data folders (`%APPDATA%\rustle`, `%LOCALAPPDATA%\rustle`) are reused so your library, settings, and cache survive the rename.
 

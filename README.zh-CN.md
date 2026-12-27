@@ -57,7 +57,7 @@ Kora 是基于 [Rustle](https://github.com/Fei-xiangShi/Rustle) 的派生版本�
 | 便携版可执行文件 | [`Kora-windows-x86_64.exe`](https://github.com/harmless-beep/Kora/releases/latest/download/Kora-windows-x86_64.exe) | 单个 `rustle.exe` 可执行文件，无需安装。 |
 | 校验文件 | [`SHA256SUMS.txt`](https://github.com/harmless-beep/Kora/releases/latest/download/SHA256SUMS.txt) | 可用 `Get-FileHash` 校验下载内容。 |
 
-需要 Windows 10/11 x86_64。使用 MSI 时请让 `rustle-cleanup.exe` 与 `rustle.exe` 保持在同一目录，以便卸载时按你的选择清理 Kora 数据。
+需要 Windows 10/11 x86_64。卸载时，MSI 安装程序会让你选择是否删除 Kora 的设置、缓存与登录数据。
 
 > Kora 仅更改显示品牌：实际运行的程序仍是 `rustle.exe`，并沿用原有数据目录（`%APPDATA%\rustle`、`%LOCALAPPDATA%\rustle`），因此曲库、设置和缓存可以保留。
 
