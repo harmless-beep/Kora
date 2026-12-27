@@ -141,7 +141,7 @@ fn view_overview<'a>(
     ))
     .width(Fill)
     .height(Fill)
-    .style(theme::main_content)
+    .style(theme::content_pane)
     .into()
 }
 
@@ -343,7 +343,7 @@ fn view_all_playlists<'a>(
     ))
     .width(Fill)
     .height(Fill)
-    .style(theme::main_content)
+    .style(theme::content_pane)
     .into()
 }
 

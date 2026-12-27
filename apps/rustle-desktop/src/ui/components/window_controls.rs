@@ -380,7 +380,9 @@ pub fn view<'a>(view: TopBarView<'a>) -> Element<'a, Message> {
                 .width(tokens.size(theme::TOP_BAR_SCROLLBAR_GUTTER_WIDTH))
                 .height(Fill)
                 .style(|active_theme| container::Style {
-                    background: Some(iced::Background::Color(theme::background(active_theme))),
+                    background: Some(iced::Background::Color(theme::top_bar_background(
+                        active_theme,
+                    ))),
                     ..Default::default()
                 }),
         )

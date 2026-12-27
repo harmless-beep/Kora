@@ -107,7 +107,7 @@ impl fmt::Display for IpcError {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         formatter.write_str(match self.kind {
             IpcErrorKind::Namespace => "The local IPC endpoint could not be prepared",
-            IpcErrorKind::Connect => "No reachable primary Rustle instance was found",
+            IpcErrorKind::Connect => "No reachable primary Kora instance was found",
             IpcErrorKind::Write => "The local IPC message could not be delivered",
             IpcErrorKind::Listen => "The local IPC endpoint could not be claimed",
         })

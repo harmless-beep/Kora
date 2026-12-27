@@ -131,10 +131,7 @@ pub fn view<'a>(
                 .bottom(tokens.space(20.0))
                 .left(tokens.space(32.0)),
         )
-        .style(|theme| container::Style {
-            background: Some(Background::Color(theme::background(theme))),
-            ..Default::default()
-        });
+        .style(theme::content_pane);
 
     // Get real-time audio levels and spectrum
     let (left_level, right_level, spectrum_db, sample_rate) =
@@ -201,7 +198,7 @@ pub fn view<'a>(
     )
     .width(Fill)
     .height(Fill)
-    .style(theme::main_content)
+    .style(theme::content_pane)
     .into()
 }
 
@@ -718,17 +715,8 @@ impl canvas::Program<Message> for VolumeMeter {
                 continue;
             }
 
-            // Color based on level: green (low) -> yellow (mid) -> red (high)
-            let color = if seg_level < 0.6 {
-                // Green zone
-                theme::success(_theme)
-            } else if seg_level < 0.85 {
-                // Yellow zone
-                theme::warning(_theme)
-            } else {
-                // Red zone
-                theme::danger(_theme)
-            };
+            // Same per-theme ramp as the spectrum analyzer for a cohesive meter.
+            let color = theme::palette::meter(_theme, seg_level);
 
             let seg_rect = Path::new(|builder| {
                 builder.move_to(Point::new(horizontal_inset, seg_top + vertical_inset));

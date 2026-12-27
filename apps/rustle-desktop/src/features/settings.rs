@@ -10,6 +10,7 @@ pub use crate::domain::playback::PlayMode;
 
 use super::KeyBindings;
 use crate::i18n::{Key, Language, Locale};
+use crate::ui::theme::ThemeId;
 
 /// Close behavior when clicking the X button
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
@@ -278,14 +279,29 @@ impl EqualizerPreset {
 /// Display and interface settings
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct DisplaySettings {
-    /// Dark mode enabled
+    /// Legacy dark-mode flag kept for settings written before themes existed.
     pub dark_mode: bool,
+    /// Selected color theme; `None` falls back to `dark_mode`.
+    #[serde(default)]
+    pub theme: Option<ThemeId>,
     /// Application language
     #[serde(default = "default_language")]
     pub language: String,
     /// Power saving mode - disables animations and uses simple rendering
     #[serde(default)]
     pub power_saving_mode: bool,
+}
+
+impl DisplaySettings {
+    /// Resolve the theme to render, honoring the legacy `dark_mode` flag when
+    /// no theme has been saved yet.
+    pub fn effective_theme(&self) -> ThemeId {
+        self.theme.unwrap_or(if self.dark_mode {
+            ThemeId::Midnight
+        } else {
+            ThemeId::Daybreak
+        })
+    }
 }
 
 // Lyrics panel settings
@@ -455,6 +471,7 @@ impl Default for DisplaySettings {
     fn default() -> Self {
         Self {
             dark_mode: true,
+            theme: None,
             language: default_language(),
             power_saving_mode: false,
         }
@@ -604,6 +621,29 @@ mod tests {
         display.as_object_mut().unwrap().remove("language");
         let loaded: DisplaySettings = serde_json::from_value(display).unwrap();
         assert_eq!(loaded.language, default_language());
+    }
+
+    #[test]
+    fn legacy_dark_mode_selects_default_theme_until_a_theme_is_saved() {
+        let mut legacy = serde_json::to_value(DisplaySettings::default()).unwrap();
+        legacy.as_object_mut().unwrap().remove("theme");
+
+        legacy["dark_mode"] = true.into();
+        let dark: DisplaySettings = serde_json::from_value(legacy.clone()).unwrap();
+        assert_eq!(dark.theme, None);
+        assert_eq!(dark.effective_theme(), ThemeId::Midnight);
+
+        legacy["dark_mode"] = false.into();
+        let light: DisplaySettings = serde_json::from_value(legacy).unwrap();
+        assert_eq!(light.effective_theme(), ThemeId::Daybreak);
+
+        let chosen = DisplaySettings {
+            theme: Some(ThemeId::Sakura),
+            ..Default::default()
+        };
+        let saved = serde_json::to_string(&chosen).unwrap();
+        let loaded: DisplaySettings = serde_json::from_str(&saved).unwrap();
+        assert_eq!(loaded.effective_theme(), ThemeId::Sakura);
     }
 
     #[test]

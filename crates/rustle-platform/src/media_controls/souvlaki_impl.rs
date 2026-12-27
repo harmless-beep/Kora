@@ -195,7 +195,7 @@ pub fn start(
 
     let config = PlatformConfig {
         dbus_name: "rustle", // Not used on Windows/macOS
-        display_name: "Rustle",
+        display_name: "Kora",
         hwnd,
     };
 

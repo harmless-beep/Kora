@@ -74,9 +74,8 @@ pub fn view<M: Clone + 'static>(
     })
     .on_press(on_press);
     let button = super::hover_surface(button).style(move |theme, progress| container::Style {
-        background: Some(iced::Background::Color(theme::hover_bg_alpha(
-            theme,
-            0.12 * progress,
+        background: Some(iced::Background::Color(theme::accent_hover_bg(
+            theme, progress,
         ))),
         border: iced::Border {
             radius: radius.into(),

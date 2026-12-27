@@ -5,7 +5,7 @@ use super::Key;
 pub(super) const fn translate(key: Key) -> &'static str {
     match key {
         // App
-        Key::AppName => "Rustle",
+        Key::AppName => "Kora",
 
         // Navigation
         Key::NavHome => "Home",
@@ -109,7 +109,7 @@ pub(super) const fn translate(key: Key) -> &'static str {
         Key::EffectsSwitching => "Switching tracks",
         Key::EffectsBass => "Bass swap",
         Key::EffectsActive => "Mixing",
-        Key::AudioEngineTitle => "Rustle Audio Engine",
+        Key::AudioEngineTitle => "Kora Audio Engine",
         Key::AudioEngineDesc => "Advanced audio processing and visualization",
         Key::AudioEngineEqualizer => "Equalizer",
         Key::AudioEngineEqualizerDesc => "10-band parametric equalizer",
@@ -127,7 +127,14 @@ pub(super) const fn translate(key: Key) -> &'static str {
 
         // Settings - Display Section
         Key::SettingsDisplayTitle => "Display & Interface",
-        Key::SettingsDarkMode => "Dark Mode",
+        Key::SettingsTheme => "Theme",
+        Key::SettingsThemeDesc => {
+            "Living themes: animated glass ambiance that reacts to your music"
+        }
+        Key::SettingsThemePreviewHint => "Hover to preview · Click to apply",
+        Key::SettingsThemePatternAurora => "Aurora",
+        Key::SettingsThemePatternEmber => "Ember",
+        Key::SettingsThemePatternNeon => "Neon",
         Key::SettingsLanguage => "Language",
         Key::SettingsPowerSavingMode => "Power Saving Mode",
         Key::SettingsPowerSavingModeDesc => "Disable animations and effects to reduce CPU usage",
@@ -150,7 +157,7 @@ pub(super) const fn translate(key: Key) -> &'static str {
         Key::SettingsTabNetwork => "Network",
         Key::SettingsOverseasCompatibility => "Overseas access compatibility",
         Key::SettingsOverseasCompatibilityDesc => {
-            "Try to resolve regional restrictions on NetEase Cloud Music. Applies to subsequent requests."
+            "Legacy option kept for existing settings; YouTube Music selects regions automatically."
         }
         Key::SettingsProxyType => "Proxy Type",
         Key::SettingsProxyHost => "Proxy Host",
@@ -231,7 +238,7 @@ pub(super) const fn translate(key: Key) -> &'static str {
         Key::DiscoverSeeAll => "See All",
         Key::DiscoverDailyRecommend => "Daily Recommend",
         Key::DiscoverDailyRecommendDesc => "Personalized for you, updated daily at 6:00",
-        Key::DiscoverDailyRecommendCreator => "NetEase Music",
+        Key::DiscoverDailyRecommendCreator => "YouTube Music",
         Key::DiscoverPrivateRadar => "Private Radar",
         Key::DiscoverPrivateRadarDesc => "A playlist tuned to your recent taste",
         Key::DiscoverPersonalFm => "Personal FM",
@@ -270,9 +277,10 @@ pub(super) const fn translate(key: Key) -> &'static str {
         Key::CollapseDescription => "Less ▲",
 
         // Login Popup
-        Key::LoginScanQr => "Scan QR Code to Log In",
-        Key::LoginGeneratingQr => "Generating QR code...",
-        Key::LoginRefreshQr => "Refresh QR Code",
+        Key::LoginScanQr => "Sign in with Google",
+        Key::LoginGeneratingQr => "Requesting a sign-in code...",
+        Key::LoginRefreshQr => "Get a new code",
+        Key::LoginCopyLink => "Copy link",
         Key::LoginLoggedIn => "Logged In",
         Key::LoginLogout => "Log Out",
 
@@ -310,15 +318,15 @@ pub(super) const fn translate(key: Key) -> &'static str {
         Key::TrayLoopAll => "Repeat All",
         Key::TrayLoopOne => "Repeat One",
         Key::TrayShuffle => "Shuffle",
-        Key::TrayToggleWindow => "Show/Hide Rustle",
-        Key::TrayQuit => "Quit Rustle",
+        Key::TrayToggleWindow => "Show/Hide Kora",
+        Key::TrayQuit => "Quit Kora",
         Key::TrayNotPlaying => "Not Playing",
         Key::TrayUnavailable => {
-            "The system tray is unavailable. Rustle will keep this window visible."
+            "The system tray is unavailable. Kora will keep this window visible."
         }
 
         Key::TrayRecovering => {
-            "The system tray is recovering. Please try again shortly. Rustle will keep this window visible."
+            "The system tray is recovering. Please try again shortly. Kora will keep this window visible."
         }
 
         // Context Menu
@@ -409,7 +417,7 @@ pub(super) const fn translate(key: Key) -> &'static str {
         Key::SearchSuggestions => "Suggestions",
         Key::FindingSuggestions => "Searching…",
         Key::NoSuggestions => "No suggestions. Press Enter to search.",
-        Key::LoginInstructions => "Scan with the NetEase Cloud Music app",
+        Key::LoginInstructions => "Open google.com/device and enter the code above",
         Key::RememberChoice => "Remember my choice",
         Key::UnknownTitle => "Unknown title",
         Key::UnknownAlbum => "Unknown album",
@@ -429,7 +437,7 @@ pub(super) const fn translate(key: Key) -> &'static str {
         Key::ChooseMusicFolder => "Choose a music folder",
         Key::JustNow => "Just now",
         Key::DownloadRemoved => "Download history entry removed",
-        Key::LoginRequired => "Sign in to NetEase Cloud Music first.",
+        Key::LoginRequired => "Sign in with your Google account first.",
         Key::NoDownloads => "No songs available to download",
         Key::CannotOpenFiles => {
             "Cannot open the selected files. They are unreadable or unsupported."
@@ -462,20 +470,20 @@ pub(super) const fn translate(key: Key) -> &'static str {
         Key::Reloading => "Preloaded audio expired. Reloading…",
         Key::AlbumFailed => "Could not load album",
         Key::ArtistFailed => "Could not load artist",
-        Key::CloudUser => "NetEase Cloud Music user",
+        Key::CloudUser => "YouTube Music user",
         Key::UserFailed => "Could not load user",
-        Key::QrFailed => "Could not generate QR code",
-        Key::QrWaiting => "Waiting for scan…",
-        Key::QrScanned => "Scanned. Confirm sign-in in the app.",
-        Key::QrRefresh => "QR code expired. Refresh to try again.",
-        Key::QrExpired => "QR code expired",
+        Key::QrFailed => "Could not request a sign-in code",
+        Key::QrWaiting => "Waiting for you to authorize in the browser...",
+        Key::QrScanned => "Code entered. Confirm access for Kora in the browser.",
+        Key::QrRefresh => "This code expired. Get a new code to try again.",
+        Key::QrExpired => "Sign-in code expired",
         Key::LoginSuccess => "Signed in",
         Key::LoggedOut => "Signed out",
         Key::LogoutSaveFailed => "Signed out, but could not save the local session state.",
         Key::OperationFailed => "Operation failed",
         Key::NoPlayableSongs => "No playable songs",
         Key::ArtistNotFound => "No matching artist found",
-        Key::Musician => "NetEase musician",
+        Key::Musician => "YouTube artist",
         Key::Subscribed => "Playlist saved",
         Key::Unsubscribed => "Removed from favorites",
         Key::RemovedFromPlaylist => "Removed from playlist",
@@ -557,8 +565,8 @@ pub(super) const fn translate(key: Key) -> &'static str {
         Key::InsufficientSpace => "Not enough disk space",
         Key::DownloadTimeout => "The download timed out",
         Key::DownloadRequestFailed => "The download request failed",
-        Key::DownloadWriteDenied => "Rustle cannot write to the download folder",
-        Key::DownloadSaveFailed => "Rustle could not save the downloaded file",
+        Key::DownloadWriteDenied => "Kora cannot write to the download folder",
+        Key::DownloadSaveFailed => "Kora could not save the downloaded file",
         Key::DownloadInvalid => "The downloaded audio file is invalid",
         Key::ControlUnavailable => "Playback controls are unavailable",
         Key::DecodeFailed => "Could not decode the audio",

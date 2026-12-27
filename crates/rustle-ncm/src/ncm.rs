@@ -8,6 +8,7 @@ mod error;
 mod mapper;
 mod models;
 mod session;
+mod ytm;
 
 pub use models::quality_api_level;
 

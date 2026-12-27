@@ -9,9 +9,10 @@ use std::time::{Duration, Instant};
 const HOVER_DURATION: Duration = Duration::from_millis(200);
 
 #[derive(Debug, Clone, Copy)]
-enum TransitionCurve {
+pub(super) enum TransitionCurve {
     Ease,
     EaseOut,
+    Logo,
 }
 
 impl TransitionCurve {
@@ -19,12 +20,13 @@ impl TransitionCurve {
         match self {
             Self::Ease => cubic_bezier(progress, 0.25, 0.1, 0.25, 1.0),
             Self::EaseOut => cubic_bezier(progress, 0.0, 0.0, 0.58, 1.0),
+            Self::Logo => cubic_bezier(progress, 0.22, 1.0, 0.36, 1.0),
         }
     }
 }
 
 #[derive(Debug, Clone)]
-struct ScalarTransition {
+pub(super) struct ScalarTransition {
     start: f32,
     value: f32,
     target: f32,
@@ -35,7 +37,7 @@ struct ScalarTransition {
 }
 
 impl ScalarTransition {
-    fn new(value: f32, duration: Duration, curve: TransitionCurve) -> Self {
+    pub(super) fn new(value: f32, duration: Duration, curve: TransitionCurve) -> Self {
         let value = value.clamp(0.0, 1.0);
         Self {
             start: value,
@@ -52,7 +54,7 @@ impl ScalarTransition {
         self.set_target_at(target, Instant::now());
     }
 
-    fn set_target_at(&mut self, target: f32, now: Instant) {
+    pub(super) fn set_target_at(&mut self, target: f32, now: Instant) {
         let target = target.clamp(0.0, 1.0);
         if self.target == target {
             return;
@@ -77,7 +79,7 @@ impl ScalarTransition {
         self.last_update = Instant::now();
     }
 
-    fn tick(&mut self, now: Instant) {
+    pub(super) fn tick(&mut self, now: Instant) {
         if !self.is_animating() {
             return;
         }
@@ -98,8 +100,12 @@ impl ScalarTransition {
         self.value = self.start + (self.target - self.start) * eased;
     }
 
-    fn is_animating(&self) -> bool {
+    pub(super) fn is_animating(&self) -> bool {
         self.value != self.target
+    }
+
+    pub(super) fn value(&self) -> f32 {
+        self.value
     }
 }
 
@@ -286,7 +292,7 @@ impl SingleHoverAnimation {
     }
 }
 
-fn cubic_bezier(progress: f32, x1: f32, y1: f32, x2: f32, y2: f32) -> f32 {
+pub(super) fn cubic_bezier(progress: f32, x1: f32, y1: f32, x2: f32, y2: f32) -> f32 {
     let progress = progress.clamp(0.0, 1.0);
     if progress == 0.0 || progress == 1.0 {
         return progress;

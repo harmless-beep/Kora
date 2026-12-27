@@ -66,8 +66,8 @@ mod tests {
     use super::*;
     #[test]
     fn badge_ink_on_tinted_surfaces() {
-        for dark in [false, true] {
-            let theme = crate::theme::application(dark);
+        for id in crate::theme::ThemeId::ALL {
+            let theme = crate::theme::application(id);
             let surface = crate::theme::surface(&theme);
             for tone in [
                 Tone::Slate,
@@ -80,7 +80,7 @@ mod tests {
             ] {
                 let fg = ink(tone, &theme);
                 let bg = crate::color::composite(fg.scale_alpha(0.2), surface);
-                assert!(fg.relative_contrast(bg) >= 4.5, "{dark} {tone:?}");
+                assert!(fg.relative_contrast(bg) >= 4.5, "{id:?} {tone:?}");
             }
         }
     }

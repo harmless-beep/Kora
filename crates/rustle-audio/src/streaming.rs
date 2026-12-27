@@ -2009,8 +2009,8 @@ async fn follow_download_events(
 
 /// Start downloading audio to a SharedBuffer using strict byte ranges.
 ///
-/// The source must support `HEAD` and a validated `Range: bytes=0-0` probe.
-/// Sequential GET downloads are intentionally not used as a fallback.
+/// The source must support a validated `Range: bytes=0-0` probe. Sequential
+/// GET downloads are intentionally not used as a fallback.
 pub fn start_buffer_download(
     url: String,
     cache_path: PathBuf,
@@ -2089,25 +2089,8 @@ pub fn start_buffer_download(
             buffer.set_error(error);
         };
 
-        let _head = match client.head(&url).send().await {
-            Ok(response) if response.status().is_success() => response,
-            Ok(response) => {
-                let error = PlaybackError::UnsupportedStreaming(format!(
-                    "HEAD returned HTTP {}",
-                    response.status()
-                ));
-                fail(error.clone(), &buffer_clone);
-                return;
-            }
-            Err(error) => {
-                let error = PlaybackError::NetworkError(format!(
-                    "HEAD request failed: {}",
-                    error.without_url()
-                ));
-                fail(error.clone(), &buffer_clone);
-                return;
-            }
-        };
+        // googlevideo rejects HEAD with 403 but serves Range GETs, and the probe
+        // below already validates status, offsets and total size.
         let probe = match client
             .get(&url)
             .header(reqwest::header::RANGE, "bytes=0-0")
@@ -3428,10 +3411,10 @@ mod tests {
                     }
                     let request = String::from_utf8_lossy(&request);
                     if request.starts_with("HEAD ") {
-                        let response = format!(
-                            "HTTP/1.1 200 OK\r\nContent-Length: {TOTAL_SIZE}\r\nAccept-Ranges: bytes\r\nConnection: close\r\n\r\n"
-                        );
-                        let _ = socket.write_all(response.as_bytes()).await;
+                        // Match hosts that reject HEAD while serving Range GETs.
+                        let _ = socket
+                            .write_all(b"HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")
+                            .await;
                         return;
                     }
 

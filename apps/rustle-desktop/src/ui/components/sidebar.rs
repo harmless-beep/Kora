@@ -4,14 +4,15 @@
 use iced::widget::{
     Space, button, column, container, mouse_area, row, scrollable, svg, text, tooltip,
 };
-use iced::{Alignment, Color, Element, Fill, Length, Padding};
+use iced::{Alignment, Color, Element, Fill, Length, Padding, mouse};
 
 use crate::app::{ImageState, Message, Route, SidebarId};
 use crate::i18n::{Key, Locale};
 use crate::image::ImageKind;
-use crate::ui::animation::{HoverAnimations, SmoothScrollTarget};
+use crate::ui::animation::{HoverAnimations, KoraLogoPose, SmoothScrollTarget};
 use crate::ui::components::importing_card::ImportingPlaylist;
 use crate::ui::components::window_drag_region;
+use crate::ui::primitives::KoraLogo;
 use crate::ui::responsive::{
     ChromeRole, CoverRadiusRole, IconRole, RadiusRole, ResponsiveContext, SidebarPresentation,
     TargetRole, TextRole, bounded_width, sidebar_presentation,
@@ -26,13 +27,11 @@ const RAIL_PLAYLIST_SCROLL_ID: &str = "sidebar_rail_playlist_scroll";
 struct SidebarMetrics {
     text_size: f32,
     header_text_size: f32,
-    title_size: f32,
     icon_size: f32,
     icon_gap: f32,
     item_spacing: f32,
     content_padding: f32,
-    logo_icon_size: f32,
-    logo_gap: f32,
+    logo_width: f32,
     logo_bottom: f32,
     section_gap: f32,
     button_padding: f32,
@@ -52,13 +51,11 @@ impl SidebarMetrics {
         Self {
             text_size: tokens.text(TextRole::BodyLarge),
             header_text_size: tokens.text(TextRole::Body),
-            title_size: tokens.text(TextRole::Title),
             icon_size: tokens.icon(IconRole::Sidebar),
             icon_gap: tokens.space(16.0),
             item_spacing: tokens.space(SIDEBAR_ITEM_SPACING),
             content_padding: tokens.space(16.0),
-            logo_icon_size: tokens.size(30.0),
-            logo_gap: tokens.space(12.0),
+            logo_width: tokens.size(128.0),
             logo_bottom: tokens.space(32.0),
             section_gap: tokens.space(22.0),
             button_padding: tokens.space(10.0),
@@ -135,6 +132,7 @@ pub struct SidebarView<'a> {
     pub user_playlists: &'a [crate::api::PlaylistSummary],
     pub image_state: &'a ImageState,
     pub sidebar_animations: &'a HoverAnimations<SidebarId>,
+    pub logo_pose: KoraLogoPose,
     pub sidebar_width: f32,
     pub my_playlists_expanded: bool,
     pub collected_playlists_expanded: bool,
@@ -217,37 +215,18 @@ fn full_view(props: &SidebarView<'_>, rendered_width: f32) -> Element<'static, M
     let sidebar_width = rendered_width.max(context.tokens.chrome(ChromeRole::Sidebar));
     let metrics = SidebarMetrics::from_context(&context);
     // Logo section
-    let logo_content = row![
-        // The music-note glyph carries slightly more visual weight on its
-        // left. A small leading-only inset keeps the complete intrinsic group
-        // optically centered without changing sidebar geometry.
-        Space::new().width(context.tokens.space(4.0)),
-        // Pink music icon
-        container(
-            svg(svg::Handle::from_memory(
-                crate::ui::icons::MUSIC_LOGO.as_bytes()
-            ))
-            .width(metrics.logo_icon_size)
-            .height(metrics.logo_icon_size)
-            .style(|_theme, _status| svg::Style {
-                color: Some(theme::accent(_theme)),
-            })
-        ),
-        Space::new().width(metrics.logo_gap),
-        container(
-            text(locale.get(Key::AppName))
-                .size(metrics.title_size)
-                .style(|theme| text::Style {
-                    color: Some(theme::text_primary(theme))
-                })
-                .font(iced::Font::DEFAULT.weight(BOLD_WEIGHT))
-        )
-        .padding(Padding::new(0.0).top(context.tokens.space(1.0)))
-    ]
-    .align_y(Alignment::Center);
-
+    let logo = KoraLogo::new(props.logo_pose).width(metrics.logo_width);
+    let (_, logo_canvas_height) = logo.canvas_size();
+    // The drag layer beneath is shorter than the logo; stack sizes from its
+    // base layer, so pin the section height to the logo's padded height.
+    let logo_section_height = logo_canvas_height + metrics.content_padding + metrics.logo_bottom;
+    let logo_interactive = mouse_area(logo.view())
+        .on_enter(Message::HoverSidebar(Some(SidebarId::Logo)))
+        .on_exit(Message::HoverSidebar(None))
+        .interaction(mouse::Interaction::Pointer);
     let logo = iced::widget::stack![
-        container(logo_content)
+        window_drag_region::view(context, Message::WindowDrag),
+        container(logo_interactive)
             .width(Fill)
             .align_x(Alignment::Center)
             .padding(
@@ -256,9 +235,9 @@ fn full_view(props: &SidebarView<'_>, rendered_width: f32) -> Element<'static, M
                     .right(0.0)
                     .bottom(metrics.logo_bottom),
             ),
-        window_drag_region::view(context, Message::WindowDrag),
     ]
-    .width(Fill);
+    .width(Fill)
+    .height(Length::Fixed(logo_section_height));
 
     // Main navigation menu with hover animations
     let nav_items = [NavItem::Home, NavItem::Radio, NavItem::Downloads];

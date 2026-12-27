@@ -9,9 +9,9 @@ use crate::ui::components::{LibraryItem, NavItem};
 
 impl App {
     pub(super) fn sync_audio_analysis_state(&self) {
-        let enabled = matches!(self.ui.current_route, Route::AudioEngine)
-            && !self.core.is_window_hidden()
-            && !self.core.settings.display.power_saving_mode;
+        // The living-theme ambient backdrop reacts to audio on every route.
+        let enabled =
+            !self.core.is_window_hidden() && !self.core.settings.display.power_saving_mode;
         self.set_audio_analysis_enabled(enabled);
     }
 
@@ -42,6 +42,7 @@ impl App {
         self.close_route_overlays();
         self.ui.search.suggestions.close();
         if previous_route != *route {
+            self.ui.theme_preview = None;
             self.ui.playlist_page.remember_view(&previous_route);
             self.reset_route_transient_state();
             self.ui.playlist_page.advance_load_generation();

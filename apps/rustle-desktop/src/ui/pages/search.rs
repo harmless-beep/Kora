@@ -107,10 +107,7 @@ fn view_for_context<'a>(
                 .bottom(tokens.space(20.0))
                 .left(tokens.space(32.0)),
         )
-        .style(|theme| container::Style {
-            background: Some(Background::Color(theme::background(theme))),
-            ..Default::default()
-        });
+        .style(theme::content_pane);
 
     // Content area
     let content: Element<'a, Message> = if state.loading {
@@ -203,7 +200,7 @@ fn view_for_context<'a>(
     container(body.width(Fill).height(Fill))
         .width(Fill)
         .height(Fill)
-        .style(theme::main_content)
+        .style(theme::content_pane)
         .into()
 }
 
@@ -668,7 +665,7 @@ fn empty_search_state<'a>(locale: Locale, context: ResponsiveContext) -> Element
     .height(Fill)
     .center_x(Fill)
     .center_y(Fill)
-    .style(theme::main_content)
+    .style(theme::content_pane)
     .into()
 }
 

@@ -386,9 +386,9 @@ impl fmt::Display for GlobalHotkeyError {
             GlobalHotkeyErrorKind::BackendUnavailable => {
                 "The global shortcut backend is unavailable"
             }
-            GlobalHotkeyErrorKind::Lifecycle => "Rustle could not update the global shortcut",
+            GlobalHotkeyErrorKind::Lifecycle => "Kora could not update the global shortcut",
             GlobalHotkeyErrorKind::Rollback => {
-                "Rustle could not restore the previous global shortcut"
+                "Kora could not restore the previous global shortcut"
             }
         };
         formatter.write_str(summary)

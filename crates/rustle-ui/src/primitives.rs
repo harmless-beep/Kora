@@ -15,8 +15,10 @@
 //! - [`ProgressRing`] - Circular progress indicator using Canvas
 //! - [`VirtualList`] - High-performance virtualized list
 
+pub mod kora_logo;
 pub mod progress_ring;
 pub mod virtual_list;
 
+pub use kora_logo::KoraLogo;
 pub use progress_ring::{ProgressRing, view_progress_ring_styled};
 pub use virtual_list::{VirtualList, VirtualListState};

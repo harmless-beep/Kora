@@ -31,7 +31,7 @@ impl KsniTray for LinuxTray {
     }
 
     fn title(&self) -> String {
-        "Rustle".to_string()
+        "Kora".to_string()
     }
 
     fn category(&self) -> ksni::Category {
@@ -51,7 +51,7 @@ impl KsniTray for LinuxTray {
     }
 
     fn tool_tip(&self) -> ToolTip {
-        let title = "Rustle Music Player".to_string();
+        let title = "Kora Music Player".to_string();
         let description = self.presentation.now_playing.clone();
 
         ToolTip {

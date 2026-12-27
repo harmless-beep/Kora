@@ -98,37 +98,6 @@ pub fn quality_api_level(level: NcmQualityLevel) -> &'static str {
     }
 }
 
-/// Parse only the documented compact fields from the quality-detail API.
-pub fn quality_from_api_field(value: &str) -> Option<NcmQualityLevel> {
-    match value {
-        "l" => Some(NcmQualityLevel::Standard),
-        "m" => Some(NcmQualityLevel::Higher),
-        "h" => Some(NcmQualityLevel::ExHigh),
-        "sq" => Some(NcmQualityLevel::Lossless),
-        "hr" => Some(NcmQualityLevel::HiRes),
-        "je" => Some(NcmQualityLevel::JvEffect),
-        "sk" => Some(NcmQualityLevel::Sky),
-        "db" => Some(NcmQualityLevel::Dolby),
-        "jm" => Some(NcmQualityLevel::JyMaster),
-        _ => None,
-    }
-}
-
-pub fn quality_from_api_level(value: &str) -> Option<NcmQualityLevel> {
-    match value {
-        "standard" => Some(NcmQualityLevel::Standard),
-        "higher" => Some(NcmQualityLevel::Higher),
-        "exhigh" => Some(NcmQualityLevel::ExHigh),
-        "lossless" => Some(NcmQualityLevel::Lossless),
-        "hires" => Some(NcmQualityLevel::HiRes),
-        "jyeffect" => Some(NcmQualityLevel::JvEffect),
-        "sky" => Some(NcmQualityLevel::Sky),
-        "dolby" => Some(NcmQualityLevel::Dolby),
-        "jymaster" => Some(NcmQualityLevel::JyMaster),
-        _ => None,
-    }
-}
-
 #[derive(Debug, Clone, Default, PartialEq, Deserialize, Serialize)]
 pub struct SongQualityOption {
     pub level: NcmQualityLevel,
@@ -171,21 +140,7 @@ impl VipTier {
 
 #[cfg(test)]
 mod tests {
-    use super::{
-        NcmQualityLevel, SongQualityDetail, SongQualityOption, VipInfo, VipTier,
-        quality_from_api_level,
-    };
-
-    #[test]
-    fn quality_level_parser_accepts_only_canonical_api_values() {
-        assert_eq!(
-            quality_from_api_level("exhigh"),
-            Some(NcmQualityLevel::ExHigh)
-        );
-        assert_eq!(quality_from_api_level("hi-res"), None);
-        assert_eq!(quality_from_api_level(" HIGH "), None);
-        assert_eq!(quality_from_api_level("master"), None);
-    }
+    use super::{NcmQualityLevel, SongQualityDetail, SongQualityOption, VipInfo, VipTier};
 
     #[test]
     fn quality_detail_selection_is_exact_for_dolby_negotiation() {
@@ -508,15 +463,6 @@ pub struct ScrobbleResult {
 pub enum PlaylistTrackOperation {
     Add,
     Delete,
-}
-
-impl PlaylistTrackOperation {
-    pub(super) const fn as_api_str(self) -> &'static str {
-        match self {
-            Self::Add => "add",
-            Self::Delete => "del",
-        }
-    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

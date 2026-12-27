@@ -245,7 +245,7 @@ impl WindowsTray {
             presentation,
         });
 
-        let window_title = wide("Rustle System Tray");
+        let window_title = wide("Kora System Tray");
         // SAFETY: instance/class_name identify the registered class and all
         // string pointers remain live for this synchronous call. window_state
         // is boxed, so the lpParam address remains stable until the HWND is
@@ -1236,7 +1236,7 @@ mod tests {
         TrayPresentation {
             is_playing: false,
             now_playing: "Not playing".to_string(),
-            tooltip: "Rustle — Not playing".to_string(),
+            tooltip: "Kora — Not playing".to_string(),
             play_pause: "Play",
             previous: "Previous",
             next: "Next",
@@ -1494,8 +1494,8 @@ mod tests {
         assert!(is_available(), "registered tray must be reported available");
         update_state(TrayPresentation {
             is_playing: true,
-            now_playing: format!("Rustle Tray Smoke Test — {title}"),
-            tooltip: format!("Rustle — Rustle Tray Smoke Test — {title}"),
+            now_playing: format!("Kora Tray Smoke Test — {title}"),
+            tooltip: format!("Kora — Kora Tray Smoke Test — {title}"),
             play_mode: PlayMode::Shuffle,
             is_favorited: true,
             favorite_enabled: true,

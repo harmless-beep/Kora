@@ -8,53 +8,70 @@ use serde::{Deserialize, Serialize};
 
 use super::NcmError;
 
-const SESSION_VERSION: u8 = 2;
+const SESSION_VERSION: u8 = 3;
 static SESSION_TEMP_COUNTER: AtomicU64 = AtomicU64::new(0);
 
-/// Desktop client version advertised to NCM for requests that use the PC
-/// profile. ncm-api-rs pins `3.1.17.204416`, which NCM now rejects on
-/// `/song/enhance/player/url/v1` (code 400); 3.2.x is accepted.
-const DESKTOP_CLIENT_APPVER: &str = "3.2.0.205538";
-
-/// Mirrors ncm-api-rs `get_os_config`: every OS other than these falls back to
-/// the PC profile and therefore inherits its `appver`.
-fn uses_desktop_client_profile(os: &str) -> bool {
-    !matches!(os, "linux" | "android" | "iphone")
+/// Pending Google device-authorization flow. The QR image and the user code
+/// are both derived from `user_code`; `device_code` is the polling secret.
+#[derive(Clone, Serialize, Deserialize, Default)]
+pub(super) struct PendingLogin {
+    #[serde(default)]
+    pub device_code: String,
+    #[serde(default)]
+    pub user_code: String,
+    #[serde(default)]
+    pub verification_url: String,
+    #[serde(default)]
+    pub expires_at: u64,
+    #[serde(default)]
+    pub interval: u64,
 }
 
-#[derive(Clone, Serialize, Deserialize)]
+impl std::fmt::Debug for PendingLogin {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("PendingLogin")
+            .field("has_device_code", &!self.device_code.is_empty())
+            .field("user_code", &self.user_code)
+            .field("verification_url", &self.verification_url)
+            .field("expires_at", &self.expires_at)
+            .finish()
+    }
+}
+
+#[derive(Clone, Serialize, Deserialize, Default)]
 pub(super) struct SessionState {
     #[serde(default)]
     version: u8,
     #[serde(default)]
-    cookie: String,
+    access_token: String,
     #[serde(default)]
-    device_id: String,
+    refresh_token: String,
+    #[serde(default)]
+    expires_at: u64,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    anonymous_token: Option<String>,
+    pending: Option<PendingLogin>,
 }
 
 impl std::fmt::Debug for SessionState {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("SessionState")
             .field("version", &self.version)
-            .field("has_cookie", &!self.cookie.trim().is_empty())
-            .field("has_login", &self.has_login())
-            .field("has_anonymous_token", &self.anonymous_token.is_some())
-            .field("has_device_id", &is_valid_device_id(&self.device_id))
+            .field("has_access_token", &!self.access_token.is_empty())
+            .field("has_refresh_token", &!self.refresh_token.is_empty())
+            .field("expires_at", &self.expires_at)
+            .field("has_pending_login", &self.pending.is_some())
             .finish()
     }
 }
 
 impl SessionState {
-    pub(super) fn new(cookie: Option<String>) -> Self {
+    /// `cookie` is kept only for source compatibility with older callers.
+    /// A raw legacy cookie is not a Google OAuth token and is ignored.
+    pub(super) fn new(_cookie: Option<String>) -> Self {
         Self {
             version: SESSION_VERSION,
-            cookie: cookie.unwrap_or_default(),
-            device_id: ncm_api_rs::util::device::generate_device_id(),
-            anonymous_token: None,
+            ..Self::default()
         }
-        .normalized()
     }
 
     pub(super) fn load(path: &Path) -> Result<Option<Self>, NcmError> {
@@ -89,161 +106,88 @@ impl SessionState {
         Ok(())
     }
 
-    pub(super) fn device_id(&self) -> &str {
-        &self.device_id
-    }
-
-    pub(super) fn anonymous_token(&self) -> Option<&str> {
-        self.anonymous_token.as_deref()
-    }
-
     pub(super) fn has_login(&self) -> bool {
-        cookie_value(&self.cookie, "MUSIC_U").is_some()
+        !self.access_token.trim().is_empty() || !self.refresh_token.trim().is_empty()
     }
 
-    pub(super) fn has_session_identity(&self) -> bool {
-        self.has_login()
-            || self.anonymous_token.is_some()
-            || cookie_value(&self.cookie, "MUSIC_A").is_some()
+    pub(super) fn access_token(&self) -> &str {
+        &self.access_token
     }
 
-    pub(super) fn request_cookie(&self) -> String {
-        self.request_cookie_with_os(None)
+    pub(super) fn refresh_token(&self) -> &str {
+        &self.refresh_token
     }
 
-    pub(super) fn request_cookie_for_os(&self, os: &str) -> String {
-        self.request_cookie_with_os(Some(os))
+    pub(super) fn needs_refresh(&self, now: u64) -> bool {
+        !self.refresh_token.is_empty() && self.expires_at <= now.saturating_add(60)
     }
 
-    fn request_cookie_with_os(&self, os: Option<&str>) -> String {
-        let mut pairs = cookie_pairs(&self.cookie);
-        if self.has_login() {
-            pairs.retain(|(name, _)| name != "MUSIC_A");
+    pub(super) fn set_tokens(
+        &mut self,
+        access_token: String,
+        refresh_token: Option<String>,
+        expires_in: u64,
+        now: u64,
+    ) {
+        self.access_token = access_token;
+        if let Some(refresh) = refresh_token.filter(|value| !value.is_empty()) {
+            self.refresh_token = refresh;
         }
-        upsert_cookie(&mut pairs, "deviceId", self.device_id.clone());
-        if !self.has_login()
-            && let Some(token) = self
-                .anonymous_token
-                .clone()
-                .or_else(|| cookie_value(&self.cookie, "MUSIC_A"))
-        {
-            upsert_cookie(&mut pairs, "MUSIC_A", token);
-        }
-        if let Some(os) = os {
-            upsert_cookie(&mut pairs, "os", os.to_string());
-        }
-        let effective_os = pairs
-            .iter()
-            .find(|(name, _)| name == "os")
-            .map_or("pc", |(_, value)| value.as_str());
-        if uses_desktop_client_profile(effective_os) {
-            upsert_cookie(&mut pairs, "appver", DESKTOP_CLIENT_APPVER.to_string());
-        }
-        serialize_cookie_pairs(pairs)
-    }
-
-    pub(super) fn merge_response_cookies(&mut self, cookies: Vec<String>) {
-        if cookies.is_empty() {
-            return;
-        }
-        let mut pairs = cookie_pairs(&self.cookie);
-        for raw in cookies {
-            if let Some((name, value)) = cookie_pair(&raw) {
-                upsert_cookie(&mut pairs, &name, value);
-            }
-        }
-        self.cookie = serialize_cookie_pairs(pairs);
-        if self.anonymous_token.is_none() {
-            self.anonymous_token = cookie_value(&self.cookie, "MUSIC_A");
-        }
-    }
-
-    pub(super) fn set_anonymous_token(&mut self, token: String) {
-        let token = token.trim().to_string();
-        if token.is_empty() {
-            return;
-        }
-        self.anonymous_token = Some(token.clone());
-        let mut pairs = cookie_pairs(&self.cookie);
-        upsert_cookie(&mut pairs, "MUSIC_A", token);
-        self.cookie = serialize_cookie_pairs(pairs);
+        self.expires_at = now.saturating_add(expires_in);
+        self.pending = None;
     }
 
     pub(super) fn clear_authenticated_session(&mut self) {
-        let anonymous_token = self
-            .anonymous_token
-            .clone()
-            .or_else(|| cookie_value(&self.cookie, "MUSIC_A"));
-        self.cookie.clear();
-        if let Some(token) = anonymous_token {
-            self.set_anonymous_token(token);
-        }
+        self.access_token.clear();
+        self.refresh_token.clear();
+        self.expires_at = 0;
+        self.pending = None;
+    }
+
+    pub(super) fn pending(&self) -> Option<&PendingLogin> {
+        self.pending.as_ref()
+    }
+
+    pub(super) fn set_pending(&mut self, pending: PendingLogin) {
+        self.pending = Some(pending);
+    }
+
+    pub(super) fn clear_pending(&mut self) {
+        self.pending = None;
     }
 
     fn normalized(mut self) -> Self {
         self.version = SESSION_VERSION;
-        if !is_valid_device_id(&self.device_id) {
-            self.device_id = ncm_api_rs::util::device::generate_device_id();
-        }
-        if self.anonymous_token.is_none() {
-            self.anonymous_token = cookie_value(&self.cookie, "MUSIC_A");
-        }
         self
     }
 }
 
-fn cookie_pairs(cookie: &str) -> Vec<(String, String)> {
-    cookie.split(';').filter_map(cookie_pair).collect()
-}
-
-fn cookie_pair(raw: &str) -> Option<(String, String)> {
-    let pair = raw.split(';').next()?.trim();
-    let (name, value) = pair.split_once('=')?;
-    let name = name.trim();
-    if name.is_empty() {
-        return None;
+pub(super) fn atomic_write(path: &Path, bytes: &[u8]) -> Result<(), NcmError> {
+    let parent = path.parent().unwrap_or_else(|| Path::new("."));
+    fs::create_dir_all(parent)?;
+    let temp_path = session_temp_path(path);
+    let write_result = (|| -> io::Result<()> {
+        let mut file = OpenOptions::new()
+            .create_new(true)
+            .write(true)
+            .open(&temp_path)?;
+        file.write_all(bytes)?;
+        file.sync_all()?;
+        drop(file);
+        replace_closed_file(&temp_path, path)
+    })();
+    if write_result.is_err() {
+        let _ = fs::remove_file(&temp_path);
     }
-    Some((name.to_string(), value.trim().to_string()))
+    write_result?;
+    Ok(())
 }
 
-fn cookie_value(cookie: &str, name: &str) -> Option<String> {
-    cookie_pairs(cookie)
-        .into_iter()
-        .find_map(|(key, value)| (key == name && !value.is_empty()).then_some(value))
-}
-
-fn upsert_cookie(pairs: &mut Vec<(String, String)>, name: &str, value: String) {
-    let mut first = None;
-    let mut index = 0;
-    while index < pairs.len() {
-        if pairs[index].0 == name {
-            if first.is_none() {
-                first = Some(index);
-                index += 1;
-            } else {
-                pairs.remove(index);
-            }
-        } else {
-            index += 1;
-        }
-    }
-    if let Some(index) = first {
-        pairs[index].1 = value;
-        return;
-    }
-    pairs.push((name.to_string(), value));
-}
-
-fn serialize_cookie_pairs(pairs: Vec<(String, String)>) -> String {
-    pairs
-        .into_iter()
-        .map(|(name, value)| format!("{name}={value}"))
-        .collect::<Vec<_>>()
-        .join("; ")
-}
-
-fn is_valid_device_id(device_id: &str) -> bool {
-    device_id.len() == 52 && device_id.bytes().all(|byte| byte.is_ascii_hexdigit())
+pub(super) fn unix_now() -> u64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|duration| duration.as_secs())
+        .unwrap_or_default()
 }
 
 fn session_temp_path(path: &Path) -> PathBuf {
@@ -317,98 +261,62 @@ mod tests {
     }
 
     #[test]
-    fn legacy_cookie_file_migrates_without_losing_login() {
+    fn legacy_cookie_file_loads_as_logged_out_and_upgrades_version() {
         let path = test_path("legacy");
         fs::write(&path, br#"{"cookie":"MUSIC_U=login; __csrf=token"}"#).unwrap();
 
         let state = SessionState::load(&path).unwrap().unwrap();
-        assert!(state.has_login());
-        assert!(is_valid_device_id(state.device_id()));
+        assert!(!state.has_login());
         state.save(&path).unwrap();
 
         let saved: serde_json::Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
-        assert_eq!(saved["version"], SESSION_VERSION);
-        assert_eq!(saved["cookie"], "MUSIC_U=login; __csrf=token");
-        assert_eq!(saved["device_id"].as_str().unwrap().len(), 52);
+        assert_eq!(saved["version"], SESSION_VERSION as u64);
         let _ = fs::remove_file(path);
     }
 
     #[test]
-    fn stable_device_id_survives_restart() {
-        let path = test_path("stable-device");
-        let state = SessionState::new(None);
-        let expected = state.device_id().to_string();
+    fn tokens_round_trip_and_refresh_threshold_is_sixty_seconds() {
+        let path = test_path("tokens");
+        let mut state = SessionState::new(None);
+        state.set_tokens("access".into(), Some("refresh".into()), 3600, 1000);
+        assert!(state.has_login());
+        assert!(!state.needs_refresh(1000));
+        assert!(!state.needs_refresh(4539));
+        assert!(state.needs_refresh(4540));
         state.save(&path).unwrap();
 
         let reloaded = SessionState::load(&path).unwrap().unwrap();
-        assert_eq!(reloaded.device_id(), expected);
+        assert_eq!(reloaded.access_token(), "access");
+        assert!(reloaded.has_login());
+        assert!(reloaded.needs_refresh(4540));
+
+        let mut state = reloaded;
+        state.clear_authenticated_session();
+        assert!(!state.has_login());
         let _ = fs::remove_file(path);
     }
 
     #[test]
-    fn request_cookie_advertises_supported_desktop_appver_only_for_pc_profile() {
-        let state = SessionState::new(Some("appver=3.1.17.204416".to_string()));
-        let expected = format!("appver={DESKTOP_CLIENT_APPVER}");
-        assert!(state.request_cookie().contains(&expected));
-        assert!(!state.request_cookie().contains("3.1.17"));
-        assert!(state.request_cookie_for_os("osx").contains(&expected));
-        assert!(!state.request_cookie_for_os("linux").contains(&expected));
-    }
-
-    #[test]
-    fn request_cookie_uses_stable_device_and_only_anonymous_identity_when_logged_out() {
-        let mut state = SessionState::new(Some("deviceId=OLD".to_string()));
-        let stable = state.device_id().to_string();
-        state.set_anonymous_token("anonymous".to_string());
-        let anonymous_cookie = state.request_cookie();
-        assert!(anonymous_cookie.contains(&format!("deviceId={stable}")));
-        assert!(anonymous_cookie.contains("MUSIC_A=anonymous"));
-
-        state.merge_response_cookies(vec!["MUSIC_U=login; Path=/".to_string()]);
-        let logged_in_cookie = state.request_cookie();
-        assert!(logged_in_cookie.contains("MUSIC_U=login"));
-        assert!(!logged_in_cookie.contains("MUSIC_A=anonymous"));
-    }
-
-    #[test]
-    fn logout_preserves_only_anonymous_identity_and_stable_device() {
-        let mut state = SessionState::new(Some(
-            "MUSIC_A=anonymous; MUSIC_U=login; __csrf=csrf; os=pc".to_string(),
-        ));
-        let device_id = state.device_id().to_string();
-
-        state.clear_authenticated_session();
-
-        assert!(!state.has_login());
-        assert_eq!(state.device_id(), device_id);
-        assert_eq!(state.cookie, "MUSIC_A=anonymous");
-        assert_eq!(state.anonymous_token(), Some("anonymous"));
-        assert!(state.request_cookie().contains("MUSIC_A=anonymous"));
-        assert!(
-            state
-                .request_cookie()
-                .contains(&format!("deviceId={device_id}"))
-        );
-    }
-
-    #[test]
-    fn request_os_override_does_not_mutate_the_persisted_session() {
-        let state = SessionState::new(Some("MUSIC_U=login; os=pc".to_string()));
-
-        assert!(state.request_cookie_for_os("osx").contains("os=osx"));
-        assert!(state.request_cookie().contains("os=pc"));
+    fn refresh_without_new_refresh_token_keeps_existing_one() {
+        let mut state = SessionState::new(None);
+        state.set_tokens("a1".into(), Some("r1".into()), 100, 0);
+        state.set_tokens("a2".into(), None, 200, 10);
+        assert_eq!(state.access_token(), "a2");
+        assert_eq!(state.refresh_token, "r1");
+        assert_eq!(state.expires_at, 210);
     }
 
     #[test]
     fn atomic_save_replaces_existing_file_without_leaving_temporary_files() {
         let path = test_path("atomic-replace");
-        fs::write(&path, br#"{"cookie":"old"}"#).unwrap();
-        let state = SessionState::new(Some("MUSIC_A=anonymous".to_string()));
+        fs::write(&path, br#"{"access_token":"old"}"#).unwrap();
+        let mut state = SessionState::new(None);
+        state.set_tokens("new".into(), Some("refresh".into()), 60, 0);
 
         state.save(&path).unwrap();
 
         let saved = SessionState::load(&path).unwrap().unwrap();
-        assert_eq!(saved.anonymous_token(), Some("anonymous"));
+        assert_eq!(saved.access_token(), "new");
         let prefix = format!(".{}.", path.file_name().unwrap().to_string_lossy());
         let temporary_count = path
             .parent()
@@ -424,11 +332,23 @@ mod tests {
 
     #[test]
     fn debug_projection_contains_no_session_values() {
-        let mut state = SessionState::new(Some("MUSIC_U=super-secret".to_string()));
-        state.set_anonymous_token("anonymous-secret".to_string());
+        let mut state = SessionState::new(None);
+        state.set_tokens(
+            "super-secret-access".into(),
+            Some("super-secret-refresh".into()),
+            60,
+            0,
+        );
+        state.set_pending(PendingLogin {
+            device_code: "device-secret".into(),
+            user_code: "ABCD-EFGH".into(),
+            verification_url: "https://www.google.com/device".into(),
+            expires_at: 60,
+            interval: 5,
+        });
         let debug = format!("{state:?}");
         assert!(!debug.contains("super-secret"));
-        assert!(!debug.contains("anonymous-secret"));
-        assert!(!debug.contains(state.device_id()));
+        assert!(!debug.contains("device-secret"));
+        assert!(!debug.contains("ABCD-EFGH"));
     }
 }

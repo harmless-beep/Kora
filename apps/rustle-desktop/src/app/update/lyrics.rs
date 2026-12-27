@@ -269,7 +269,7 @@ impl App {
                                             song_id,
                                             crate::error::AppError::with_message_source(
                                                 crate::error::ErrorCode::MediaReadFailed,
-                                                "Rustle could not load lyrics",
+                                                "Kora could not load lyrics",
                                                 e.to_string(),
                                             ),
                                         ),
@@ -318,7 +318,7 @@ impl App {
                             .map_err(|err| {
                                 crate::error::AppError::with_message_source(
                                     crate::error::ErrorCode::MediaReadFailed,
-                                    "Rustle could not warm the lyrics cache",
+                                    "Kora could not warm the lyrics cache",
                                     err.to_string(),
                                 )
                             })

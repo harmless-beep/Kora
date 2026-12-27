@@ -101,7 +101,7 @@ impl TrayPresentation {
 
         Self {
             is_playing: state.is_playing,
-            tooltip: format!("Rustle — {now_playing}"),
+            tooltip: format!("Kora — {now_playing}"),
             now_playing,
             play_pause: if state.is_playing {
                 labels.pause

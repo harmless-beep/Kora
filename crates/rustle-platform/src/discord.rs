@@ -65,14 +65,14 @@ pub fn build_activity(
     let state = truncate_field(&format!("{} — {}", artist, album));
 
     let builder = Activity::new()
-        .name("Rustle")
+        .name("Kora")
         .details(details)
         .state(state)
         .activity_type(ActivityType::Listening)
         .timestamps(compute_timestamps(position, duration))
         .buttons(vec![Button::new(
-            "Play on Rustle",
-            "https://github.com/Fei-xiangShi/Rustle",
+            "Play on Kora",
+            "https://github.com/harmless-beep/Kora",
         )]);
 
     if let Some(url) = art_url {
@@ -88,14 +88,14 @@ pub fn build_activity_minimal(
     duration: Duration,
 ) -> Activity<'static> {
     Activity::new()
-        .name("Rustle")
+        .name("Kora")
         .details(truncate_field(filename))
         .state("Unknown Artist — Unknown Album".to_string())
         .activity_type(ActivityType::Listening)
         .timestamps(compute_timestamps(position, duration))
         .buttons(vec![Button::new(
-            "Play on Rustle",
-            "https://github.com/Fei-xiangShi/Rustle",
+            "Play on Kora",
+            "https://github.com/harmless-beep/Kora",
         )])
 }
 

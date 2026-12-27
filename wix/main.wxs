@@ -47,8 +47,8 @@
                 Name="Startup"
                 Type="raw" />
         </Property>
-        <Property Id="ARPHELPLINK" Value="https://github.com/Fei-xiangShi/Rustle" />
-        <Property Id="ARPURLINFOABOUT" Value="https://github.com/Fei-xiangShi/Rustle" />
+        <Property Id="ARPHELPLINK" Value="https://github.com/harmless-beep/Kora" />
+        <Property Id="ARPURLINFOABOUT" Value="https://github.com/harmless-beep/Kora" />
         <WixVariable Id="WixUILicenseRtf" Value="wix\license-zh-CN.rtf" />
 
         <Icon Id="ProductIcon" SourceFile="assets\icons\icon.ico" />
@@ -68,11 +68,11 @@
                     <Component Id="AudioFileAssociations" Guid="DD2B943F-EB13-4CE3-A82C-D8FF1D9E8363">
                         <RegistryValue Root="HKLM" Key="Software\Classes\Rustle.AudioFile" Type="string" Value="!(loc.AudioFileTypeName)" KeyPath="yes" />
                         <RegistryValue Root="HKLM" Key="Software\Classes\Rustle.AudioFile\DefaultIcon" Type="string" Value="&quot;[#RustleExe]&quot;,0" />
-                        <RegistryValue Root="HKLM" Key="Software\Classes\Rustle.AudioFile\shell\open" Name="FriendlyAppName" Type="string" Value="Rustle" />
+                        <RegistryValue Root="HKLM" Key="Software\Classes\Rustle.AudioFile\shell\open" Name="FriendlyAppName" Type="string" Value="Kora" />
                         <RegistryValue Root="HKLM" Key="Software\Classes\Rustle.AudioFile\shell\open\command" Type="string" Value="&quot;[#RustleExe]&quot; &quot;%1&quot;" />
-                        <RegistryValue Root="HKLM" Key="Software\FeiXiangShi\Rustle\Capabilities" Name="ApplicationName" Type="string" Value="Rustle" />
+                        <RegistryValue Root="HKLM" Key="Software\FeiXiangShi\Rustle\Capabilities" Name="ApplicationName" Type="string" Value="Kora" />
                         <RegistryValue Root="HKLM" Key="Software\FeiXiangShi\Rustle\Capabilities" Name="ApplicationDescription" Type="string" Value="!(loc.PackageDescription)" />
-                        <RegistryValue Root="HKLM" Key="Software\RegisteredApplications" Name="Rustle" Type="string" Value="Software\FeiXiangShi\Rustle\Capabilities" />
+                        <RegistryValue Root="HKLM" Key="Software\RegisteredApplications" Name="Kora" Type="string" Value="Software\FeiXiangShi\Rustle\Capabilities" />
                         <RegistryValue Root="HKLM" Key="Software\Classes\.mp3\OpenWithProgids" Name="Rustle.AudioFile" Type="string" Value="Rustle.AudioFile" />
                         <RegistryValue Root="HKLM" Key="Software\FeiXiangShi\Rustle\Capabilities\FileAssociations" Name=".mp3" Type="string" Value="Rustle.AudioFile" />
                         <RegistryValue Root="HKLM" Key="Software\Classes\.flac\OpenWithProgids" Name="Rustle.AudioFile" Type="string" Value="Rustle.AudioFile" />
@@ -96,12 +96,12 @@
             </Directory>
 
             <Directory Id="ProgramMenuFolder">
-                <Directory Id="RustleStartMenuFolder" Name="Rustle">
+                <Directory Id="RustleStartMenuFolder" Name="Kora">
                     <Component Id="StartMenuShortcut" Guid="5B7F2C66-5F18-4A69-8E08-9D4B8A7B46A1">
                         <Shortcut
                             Id="RustleStartMenuShortcut"
-                            Name="Rustle"
-                            Description="Rustle music player"
+                            Name="Kora"
+                            Description="Kora music player"
                             Target="[APPLICATIONFOLDER]rustle.exe"
                             WorkingDirectory="APPLICATIONFOLDER"
                             Icon="ProductIcon"
@@ -117,8 +117,8 @@
                     <Condition>CREATE_DESKTOP_SHORTCUT = "1"</Condition>
                     <Shortcut
                         Id="RustleDesktopShortcut"
-                        Name="Rustle"
-                        Description="Rustle music player"
+                        Name="Kora"
+                        Description="Kora music player"
                         Target="[APPLICATIONFOLDER]rustle.exe"
                         WorkingDirectory="APPLICATIONFOLDER"
                         Icon="ProductIcon"
@@ -133,8 +133,8 @@
                     <Condition>START_WITH_WINDOWS = "1"</Condition>
                     <Shortcut
                         Id="RustleStartupShortcut"
-                        Name="Rustle"
-                        Description="Start Rustle when you sign in to Windows"
+                        Name="Kora"
+                        Description="Start Kora when you sign in to Windows"
                         Target="[APPLICATIONFOLDER]rustle.exe"
                         WorkingDirectory="APPLICATIONFOLDER"
                         Icon="ProductIcon"

@@ -3,7 +3,7 @@
 
 use iced::mouse::Interaction;
 use iced::widget::{
-    Space, button, column, container, mouse_area, responsive, row, scrollable, stack, text,
+    Space, button, column, container, mouse_area, responsive, row, scrollable, shader, stack, text,
 };
 use iced::{Alignment, Color, Element, Fill, Length};
 
@@ -104,6 +104,7 @@ impl App {
                         is_fm_mode: self.is_fm_mode(),
                         is_maximized: self.core.window_maximized,
                         display_mode: self.ui.lyrics.display_mode,
+                        theme: self.core.settings.display.effective_theme(),
                         context,
                     })
                 } else {
@@ -114,6 +115,11 @@ impl App {
             };
 
         // Left sidebar
+        let logo_pose = if self.core.settings.display.power_saving_mode {
+            crate::ui::animation::KoraLogoPose::REST
+        } else {
+            self.ui.kora_logo_animation.pose()
+        };
         let sidebar = components::sidebar::view(
             components::sidebar::SidebarView {
                 current_route: &self.ui.current_route,
@@ -124,6 +130,7 @@ impl App {
                 user_playlists: &self.ui.home.user_playlists,
                 image_state: &self.ui.image_state,
                 sidebar_animations: &self.ui.sidebar_animations,
+                logo_pose,
                 sidebar_width: self.ui.sidebar_width,
                 my_playlists_expanded: self.ui.my_playlists_expanded,
                 collected_playlists_expanded: self.ui.collected_playlists_expanded,
@@ -277,6 +284,8 @@ impl App {
                     user_info: self.core.user_info.as_ref(),
                     image_state: &self.ui.image_state,
                     cache_stats: self.ui.cache_stats.as_ref(),
+                    ambient: &self.ui.ambient,
+                    preview_theme: self.ui.theme_preview,
                     context,
                 })
             }
@@ -484,6 +493,7 @@ impl App {
                         user_playlists: &self.ui.home.user_playlists,
                         image_state: &self.ui.image_state,
                         sidebar_animations: &self.ui.sidebar_animations,
+                        logo_pose,
                         sidebar_width: self.ui.sidebar_width,
                         my_playlists_expanded: self.ui.my_playlists_expanded,
                         collected_playlists_expanded: self.ui.collected_playlists_expanded,
@@ -530,6 +540,7 @@ impl App {
             context,
             self.ui.home.login_popup_open,
             self.ui.home.qr_code_path.as_ref(),
+            self.ui.home.qr_unikey.as_deref(),
             self.ui.home.qr_status.map(|key| self.core.locale.get(key)),
             self.core.user_info.as_ref(),
             self.core.is_logged_in,
@@ -919,7 +930,11 @@ impl App {
             components::window_resize_handles::view(context)
         };
 
+        let ambient_layer: Element<'_, Message> =
+            shader(&self.ui.ambient).width(Fill).height(Fill).into();
+
         stack![
+            ambient_layer,
             main_layout,
             sidebar_drawer_overlay,
             lyrics_overlay,

@@ -160,7 +160,11 @@ pub enum Message {
     UpdateSpectrumDecay(f32),
     UpdateSpectrumBarsMode(bool),
     /// Update display settings
-    UpdateDarkMode(bool),
+    UpdateTheme(crate::ui::theme::ThemeId),
+    /// Hover-preview a theme in the Theme Studio without saving it.
+    PreviewTheme(crate::ui::theme::ThemeId),
+    /// End a hover preview if that theme is still the previewed one.
+    ClearThemePreview(crate::ui::theme::ThemeId),
     UpdateAppLanguage(String),
     /// Update power saving mode
     UpdatePowerSavingMode(bool),
@@ -568,8 +572,10 @@ pub enum Message {
     AnonymousSessionReady(Result<(), AppError>),
     /// Request QR code for login
     RequestQrCode,
-    /// QR code generated
+    /// QR code generated, carrying the Google device user code
     QrCodeReady(PathBuf, String),
+    /// Copy the Google device sign-in URL to the clipboard
+    CopyLoginUrl,
     /// Check QR code scan status
     CheckQrStatus(String),
     /// QR code login result
@@ -842,6 +848,7 @@ pub enum IconId {
 /// Sidebar item identifiers for hover tracking
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum SidebarId {
+    Logo,
     Nav(usize),        // Navigation items (Home, Discover, Radio)
     Library(usize),    // Library items
     Playlist(i64),     // Playlist by ID
@@ -1075,7 +1082,9 @@ impl std::fmt::Debug for Message {
             Self::UpdateEqualizerPreamp(v) => simple!("UpdateEqualizerPreamp", "{:.1}", v),
             Self::UpdateSpectrumDecay(v) => simple!("UpdateSpectrumDecay", "{:.2}", v),
             Self::UpdateSpectrumBarsMode(b) => simple!("UpdateSpectrumBarsMode", "{}", b),
-            Self::UpdateDarkMode(b) => simple!("UpdateDarkMode", "{}", b),
+            Self::UpdateTheme(theme) => simple!("UpdateTheme", "{:?}", theme),
+            Self::PreviewTheme(theme) => simple!("PreviewTheme", "{:?}", theme),
+            Self::ClearThemePreview(theme) => simple!("ClearThemePreview", "{:?}", theme),
             Self::UpdateAppLanguage(l) => simple!("UpdateAppLanguage", "{}", l),
             Self::UpdatePowerSavingMode(b) => simple!("UpdatePowerSavingMode", "{}", b),
             Self::UpdateLyricsFontFamily(f) => {
@@ -1319,6 +1328,7 @@ impl std::fmt::Debug for Message {
             Self::TryAutoLogin(retry) => simple!("TryAutoLogin", "retry={}", retry),
             Self::RequestQrCode => simple!("RequestQrCode"),
             Self::QrCodeReady(_, _) => simple!("QrCodeReady"),
+            Self::CopyLoginUrl => simple!("CopyLoginUrl"),
             Self::CheckQrStatus(_) => simple!("CheckQrStatus"),
             Self::QrLoginResult(s) => simple!("QrLoginResult", "{:?}", s),
             Self::Logout => simple!("Logout"),

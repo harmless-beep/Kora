@@ -30,7 +30,7 @@ fn main() {
             );
         }
         Err(error) => {
-            eprintln!("Rustle diagnostic export failed: {error}");
+            eprintln!("Kora diagnostic export failed: {error}");
             std::process::exit(1);
         }
     }

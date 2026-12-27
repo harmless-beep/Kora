@@ -23,8 +23,8 @@ edition = "2024"
 rust-version = "1.98.0"
 authors = ["Fei_xiangShi"]
 license = "AGPL-3.0-or-later"
-repository = "https://github.com/Fei-xiangShi/Rustle"
-homepage = "https://github.com/Fei-xiangShi/Rustle"
+repository = "https://github.com/harmless-beep/Kora"
+homepage = "https://github.com/harmless-beep/Kora"
 
 [workspace.dependencies]
 anyhow = "1.0.104"

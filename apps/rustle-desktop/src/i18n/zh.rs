@@ -5,7 +5,7 @@ use super::Key;
 pub(super) const fn translate(key: Key) -> &'static str {
     match key {
         // App
-        Key::AppName => "Rustle",
+        Key::AppName => "Kora",
 
         // Navigation
         Key::NavHome => "首页",
@@ -105,7 +105,7 @@ pub(super) const fn translate(key: Key) -> &'static str {
         Key::EffectsSwitching => "正在切歌",
         Key::EffectsBass => "低频交换",
         Key::EffectsActive => "混音中",
-        Key::AudioEngineTitle => "Rustle 音频引擎",
+        Key::AudioEngineTitle => "Kora 音频引擎",
         Key::AudioEngineDesc => "高级音频处理与可视化",
         Key::AudioEngineEqualizer => "均衡器",
         Key::AudioEngineEqualizerDesc => "10 频段参数均衡器",
@@ -123,7 +123,12 @@ pub(super) const fn translate(key: Key) -> &'static str {
 
         // Settings - Display Section
         Key::SettingsDisplayTitle => "界面与显示",
-        Key::SettingsDarkMode => "深色模式",
+        Key::SettingsTheme => "主题",
+        Key::SettingsThemeDesc => "动态主题：随音乐律动的玻璃氛围背景与配色",
+        Key::SettingsThemePreviewHint => "悬停预览 · 点击应用",
+        Key::SettingsThemePatternAurora => "极光",
+        Key::SettingsThemePatternEmber => "余烬",
+        Key::SettingsThemePatternNeon => "霓虹",
         Key::SettingsLanguage => "应用语言",
         Key::SettingsPowerSavingMode => "省电模式",
         Key::SettingsPowerSavingModeDesc => "关闭动画和特效，降低 CPU 占用",
@@ -146,7 +151,7 @@ pub(super) const fn translate(key: Key) -> &'static str {
         Key::SettingsTabNetwork => "网络",
         Key::SettingsOverseasCompatibility => "海外访问兼容",
         Key::SettingsOverseasCompatibilityDesc => {
-            "尝试解决网易云在海外或部分地区的访问限制，开启后对后续请求生效"
+            "旧版兼容选项，仅保留用于已有设置；YouTube Music 会自动处理地区选择"
         }
         Key::SettingsProxyType => "代理类型",
         Key::SettingsProxyHost => "代理地址",
@@ -227,7 +232,7 @@ pub(super) const fn translate(key: Key) -> &'static str {
         Key::DiscoverSeeAll => "查看全部",
         Key::DiscoverDailyRecommend => "每日推荐",
         Key::DiscoverDailyRecommendDesc => "根据你的口味生成，每天6:00更新",
-        Key::DiscoverDailyRecommendCreator => "网易云音乐",
+        Key::DiscoverDailyRecommendCreator => "YouTube Music",
         Key::DiscoverPrivateRadar => "私人雷达",
         Key::DiscoverPrivateRadarDesc => "捕捉你的近期音乐偏好",
         Key::DiscoverPersonalFm => "私人 FM",
@@ -266,9 +271,10 @@ pub(super) const fn translate(key: Key) -> &'static str {
         Key::CollapseDescription => "收起 ▲",
 
         // Login Popup
-        Key::LoginScanQr => "扫码登录",
-        Key::LoginGeneratingQr => "生成二维码中...",
-        Key::LoginRefreshQr => "刷新二维码",
+        Key::LoginScanQr => "使用 Google 账号登录",
+        Key::LoginGeneratingQr => "正在获取登录码...",
+        Key::LoginRefreshQr => "获取新代码",
+        Key::LoginCopyLink => "复制链接",
         Key::LoginLoggedIn => "已登录",
         Key::LoginLogout => "退出登录",
 
@@ -304,12 +310,12 @@ pub(super) const fn translate(key: Key) -> &'static str {
         Key::TrayLoopAll => "列表循环",
         Key::TrayLoopOne => "单曲循环",
         Key::TrayShuffle => "随机播放",
-        Key::TrayToggleWindow => "显示/隐藏 Rustle",
-        Key::TrayQuit => "退出 Rustle",
+        Key::TrayToggleWindow => "显示/隐藏 Kora",
+        Key::TrayQuit => "退出 Kora",
         Key::TrayNotPlaying => "未在播放",
-        Key::TrayUnavailable => "系统托盘当前不可用，Rustle 将保持窗口可见。",
+        Key::TrayUnavailable => "系统托盘当前不可用，Kora 将保持窗口可见。",
 
-        Key::TrayRecovering => "系统托盘正在恢复，请稍后再试。Rustle 将保持窗口可见。",
+        Key::TrayRecovering => "系统托盘正在恢复，请稍后再试。Kora 将保持窗口可见。",
 
         // Context Menu
         Key::ContextMenuEditTags => "编辑标签",
@@ -399,7 +405,7 @@ pub(super) const fn translate(key: Key) -> &'static str {
         Key::SearchSuggestions => "搜索建议",
         Key::FindingSuggestions => "正在查找…",
         Key::NoSuggestions => "暂无建议，按 Enter 搜索全部结果",
-        Key::LoginInstructions => "请使用网易云音乐App扫码",
+        Key::LoginInstructions => "打开 google.com/device 并输入上方代码",
         Key::RememberChoice => "记住我的选择",
         Key::UnknownTitle => "未知歌曲",
         Key::UnknownAlbum => "未知专辑",
@@ -419,7 +425,7 @@ pub(super) const fn translate(key: Key) -> &'static str {
         Key::ChooseMusicFolder => "选择音乐文件夹",
         Key::JustNow => "刚刚",
         Key::DownloadRemoved => "已删除下载记录",
-        Key::LoginRequired => "未登录网易云账号",
+        Key::LoginRequired => "请先使用 Google 账号登录",
         Key::NoDownloads => "无可下载的歌曲",
         Key::CannotOpenFiles => "无法打开所选文件：格式不受支持或文件不可读",
         Key::ImportComplete => "导入完成",
@@ -450,20 +456,20 @@ pub(super) const fn translate(key: Key) -> &'static str {
         Key::Reloading => "预加载已失效，正在重新加载",
         Key::AlbumFailed => "加载专辑失败",
         Key::ArtistFailed => "加载歌手失败",
-        Key::CloudUser => "网易云用户",
+        Key::CloudUser => "YouTube Music 用户",
         Key::UserFailed => "加载用户失败",
-        Key::QrFailed => "生成二维码失败",
-        Key::QrWaiting => "等待扫码...",
-        Key::QrScanned => "已扫码，请在App中确认登录",
-        Key::QrRefresh => "二维码已过期，请刷新",
-        Key::QrExpired => "二维码已过期",
+        Key::QrFailed => "获取登录码失败",
+        Key::QrWaiting => "等待在浏览器中完成授权...",
+        Key::QrScanned => "已输入代码，请在浏览器中确认授权",
+        Key::QrRefresh => "代码已过期，请获取新代码重试",
+        Key::QrExpired => "登录码已过期",
         Key::LoginSuccess => "登录成功！",
         Key::LoggedOut => "已退出登录",
         Key::LogoutSaveFailed => "已退出登录，但本地会话状态保存失败",
         Key::OperationFailed => "操作失败",
         Key::NoPlayableSongs => "没有可播放的歌曲",
         Key::ArtistNotFound => "未找到对应歌手",
-        Key::Musician => "网易云音乐人",
+        Key::Musician => "YouTube 音乐人",
         Key::Subscribed => "已收藏歌单",
         Key::Unsubscribed => "已取消收藏",
         Key::RemovedFromPlaylist => "已从歌单中删除",
@@ -543,8 +549,8 @@ pub(super) const fn translate(key: Key) -> &'static str {
         Key::InsufficientSpace => "磁盘空间不足",
         Key::DownloadTimeout => "下载超时",
         Key::DownloadRequestFailed => "下载请求失败",
-        Key::DownloadWriteDenied => "Rustle 无法写入下载文件夹",
-        Key::DownloadSaveFailed => "Rustle 无法保存下载的文件",
+        Key::DownloadWriteDenied => "Kora 无法写入下载文件夹",
+        Key::DownloadSaveFailed => "Kora 无法保存下载的文件",
         Key::DownloadInvalid => "下载的音频文件无效",
         Key::ControlUnavailable => "播放控制不可用",
         Key::DecodeFailed => "音频解码失败",

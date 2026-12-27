@@ -143,6 +143,7 @@ pub fn play_button_with_buffering<M: Clone + 'static>(
                     radius: (btn_size / 2.0).into(),
                     ..Default::default()
                 },
+                shadow: theme::accent_glow(theme, if show_loading { 0.0 } else { progress }),
                 ..Default::default()
             }
         })
@@ -189,9 +190,8 @@ pub fn prev_button<M: Clone + 'static>(
     super::hover_surface(btn)
         .enabled(!disabled)
         .style(move |theme, progress| container::Style {
-            background: Some(iced::Background::Color(theme::hover_bg_alpha(
-                theme,
-                0.12 * progress,
+            background: Some(iced::Background::Color(theme::accent_hover_bg(
+                theme, progress,
             ))),
             border: iced::Border {
                 radius: radius.into(),
@@ -229,9 +229,8 @@ pub fn next_button<M: Clone + 'static>(
 
     super::hover_surface(btn)
         .style(move |theme, progress| container::Style {
-            background: Some(iced::Background::Color(theme::hover_bg_alpha(
-                theme,
-                0.12 * progress,
+            background: Some(iced::Background::Color(theme::accent_hover_bg(
+                theme, progress,
             ))),
             border: iced::Border {
                 radius: radius.into(),
@@ -290,9 +289,8 @@ pub fn favorite_button<M: Clone + 'static>(
     super::hover_surface(btn)
         .enabled(enabled)
         .style(move |theme, progress| container::Style {
-            background: Some(iced::Background::Color(theme::hover_bg_alpha(
-                theme,
-                0.12 * progress,
+            background: Some(iced::Background::Color(theme::accent_hover_bg(
+                theme, progress,
             ))),
             border: iced::Border {
                 radius: radius.into(),

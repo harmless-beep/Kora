@@ -326,6 +326,9 @@ impl App {
 
             Message::HoverSidebar(id) => {
                 self.ui.sidebar_animations.set_hovered_exclusive(*id);
+                self.ui
+                    .kora_logo_animation
+                    .set_hovered(matches!(id, Some(crate::app::SidebarId::Logo)));
                 Some(Task::none())
             }
 
@@ -363,6 +366,23 @@ impl App {
                 // Update lyrics animations if lyrics page is open
                 if self.ui.lyrics.is_open {
                     let _ = self.update_lyrics_animations();
+                }
+
+                // Ambient backdrop: animate at a steady cadence and react to
+                // audio RMS. Frozen in power saving or while hidden.
+                let ambient_active =
+                    !self.core.settings.display.power_saving_mode && !self.core.is_window_hidden();
+                if ambient_active {
+                    let analysis = self.playback_analysis_data();
+                    let rms = 0.5 * (analysis.left_rms() + analysis.right_rms());
+                    let dt = self
+                        .ui
+                        .ambient_last_tick
+                        .map_or(0.0, |last| (*now - last).as_secs_f32());
+                    self.ui.ambient_last_tick = Some(*now);
+                    self.ui.ambient.tick(dt, rms);
+                } else {
+                    self.ui.ambient_last_tick = None;
                 }
 
                 // 清理已完成的淡出动画

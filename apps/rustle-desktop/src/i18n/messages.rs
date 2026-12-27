@@ -47,7 +47,7 @@ messages! {
     login_failed(reason) => "Sign-in failed: {}", "登录失败: {}";
     artist_stats(tracks, albums) => "Top songs: {} · Albums: {}", "{} 首热门单曲 · {} 张专辑";
     album_count(count) => "Albums: {}", "{} 张专辑";
-    cloud_user(nickname) => "NetEase Cloud Music user: {}", "网易云用户 {}";
+    cloud_user(nickname) => "YouTube Music user: {}", "YouTube Music 用户 {}";
     social_stats(following, followers) => "Following: {} · Followers: {}", "关注 {} · 粉丝 {}";
     liked_music(nickname) => "{}’s liked songs", "{} 喜欢的音乐";
     search_error(reason) => "Search failed: {}", "搜索失败: {}";

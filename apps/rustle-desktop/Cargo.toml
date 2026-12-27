@@ -3,14 +3,14 @@ name = "rustle"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
-description = "A modern music player built with Rust and iced, supporting NetEase Cloud Music"
+description = "Kora — a native music player built with Rust and iced, powered by YouTube Music and local files"
 default-run = "rustle"
 authors.workspace = true
 license.workspace = true
 repository.workspace = true
 homepage.workspace = true
 readme = "../../README.md"
-keywords = ["music", "player", "netease", "iced", "gui"]
+keywords = ["music", "player", "youtube-music", "iced", "gui"]
 categories = ["multimedia::audio"]
 publish = false
 

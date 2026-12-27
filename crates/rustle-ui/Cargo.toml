@@ -18,6 +18,7 @@ bytemuck = { version = "1.25", features = ["derive"] }
 iced = { version = "=0.15.0-dev", features = ["advanced", "canvas", "image", "svg"] }
 image = { version = "0.25", default-features = false, features = ["jpeg", "png"] }
 rand = "0.10.2"
+serde.workspace = true
 tracing.workspace = true
 
 [dev-dependencies]

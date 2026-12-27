@@ -113,7 +113,7 @@ pub(crate) async fn resolve_audio_source(
     std::fs::create_dir_all(&song_cache_dir).map_err(|error| {
         AppError::with_source(
             ErrorCode::StorageOpenFailed,
-            "Rustle could not prepare the audio cache",
+            "Kora could not prepare the audio cache",
             error,
         )
     })?;

@@ -20,8 +20,11 @@ use crate::features::import::{CoverCache, FolderWatcher, ScanHandle, ScanProgres
 use crate::i18n::Locale;
 use crate::platform::discord::DiscordPresence;
 use crate::platform::media_controls::{MediaCommand, MediaHandle};
-use crate::ui::animation::{HoverAnimations, SingleHoverAnimation, SmoothScrollState};
+use crate::ui::animation::{
+    HoverAnimations, KoraLogoAnimation, SingleHoverAnimation, SmoothScrollState,
+};
 use crate::ui::components::{ImportingPlaylist, NavItem};
+use crate::ui::effects::ambient::AmbientBackdropProgram;
 use crate::ui::effects::background::LyricsBackgroundProgram;
 use crate::ui::effects::textured_background::TexturedBackgroundProgram;
 use crate::ui::overlay::OverlayEntry;
@@ -2528,6 +2531,8 @@ pub struct UiState {
     // Sidebar
     pub importing_playlist: Option<ImportingPlaylist>,
     pub sidebar_animations: HoverAnimations<crate::app::message::SidebarId>,
+    /// Hover motion for the Kora wordmark in the sidebar header.
+    pub kora_logo_animation: KoraLogoAnimation,
     /// Draggable sidebar width in 1080P reference pixels.
     pub sidebar_width: f32,
     /// Whether the sidebar resize handle is being dragged
@@ -2555,6 +2560,12 @@ pub struct UiState {
 
     // Unified image-handle cache (pre-loaded handles, no disk I/O in views)
     pub image_state: ImageState,
+
+    // Living theme ambient backdrop
+    pub ambient: AmbientBackdropProgram,
+    pub ambient_last_tick: Option<Instant>,
+    /// Theme hovered in the Theme Studio; overrides the active theme until exit.
+    pub theme_preview: Option<crate::ui::theme::ThemeId>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -2633,6 +2644,7 @@ impl UiState {
             last_mpris_sync: None,
             importing_playlist: None,
             sidebar_animations: Default::default(),
+            kora_logo_animation: KoraLogoAnimation::new(),
             sidebar_width: 280.0,
             sidebar_dragging: false,
             sidebar_drawer_open: false,
@@ -2704,6 +2716,9 @@ impl UiState {
                 )),
                 ..Default::default()
             },
+            ambient: AmbientBackdropProgram::new(crate::ui::theme::ThemeId::default()),
+            ambient_last_tick: None,
+            theme_preview: None,
         }
     }
 
@@ -2713,6 +2728,7 @@ impl UiState {
         // Hover animations are O(1): they retain only active + fading state.
         // The timestamp is consumed by cleanup_animations when frames advance.
         self.sidebar_animations.is_animating()
+            || self.kora_logo_animation.is_animating()
             || self.sidebar_drawer_animation.is_animating()
             || self.playlist_page.song_animations.is_animating()
             || self.playlist_page.icon_animations.is_animating()
@@ -2752,6 +2768,7 @@ impl UiState {
     pub fn cleanup_animations(&mut self, now: Instant) {
         // Tick all animations to advance time
         self.sidebar_animations.tick(now);
+        self.kora_logo_animation.tick(now);
         self.sidebar_drawer_animation.tick(now);
         self.playlist_page.song_animations.tick(now);
         self.playlist_page.icon_animations.tick(now);
@@ -2822,6 +2839,22 @@ mod smooth_scroll_animation_tests {
             .request_wheel(SmoothScrollTarget::Native("test_scroll"), 60.0, now);
 
         assert!(state.has_active_animations(now));
+    }
+
+    #[test]
+    fn kora_logo_hover_keeps_animation_frames_alive() {
+        let now = Instant::now();
+        let mut state = UiState::new();
+        assert!(!state.has_active_animations(now));
+
+        let start = Instant::now();
+        state.kora_logo_animation.set_hovered(true);
+        state.cleanup_animations(start + std::time::Duration::from_millis(200));
+        assert!(state.has_active_animations(start));
+
+        state.kora_logo_animation.set_hovered(false);
+        state.cleanup_animations(Instant::now() + std::time::Duration::from_millis(700));
+        assert!(!state.has_active_animations(start));
     }
 }
 

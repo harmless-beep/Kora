@@ -175,7 +175,7 @@ impl App {
                 .set_global(action, old_binding.clone().into_iter().collect());
             let save_error = crate::error::AppError::with_source(
                 crate::error::ErrorCode::StorageQueryFailed,
-                "Rustle could not save the shortcut settings",
+                "Kora could not save the shortcut settings",
                 error,
             );
             if let Some(service) = &mut self.core.global_hotkeys
@@ -340,10 +340,33 @@ impl App {
                 self.core.settings.playback.spectrum_bars_mode = *bars_mode;
                 Some(Task::perform(async { Message::SaveSettings }, |m| m))
             }
-            Message::UpdateDarkMode(enabled) => {
-                self.core.settings.display.dark_mode = *enabled;
-                tracing::info!("Dark mode: {}", enabled);
+            Message::UpdateTheme(theme) => {
+                self.core.settings.display.theme = Some(*theme);
+                self.core.settings.display.dark_mode = theme.is_dark();
+                self.ui.theme_preview = None;
+                self.ui.ambient.set_theme(*theme);
+                self.ui
+                    .lyrics
+                    .textured_bg_shader
+                    .set_default_colors(crate::ui::theme::palette::backdrop(*theme));
+                tracing::info!("Theme: {}", theme.name());
                 Some(Task::perform(async { Message::SaveSettings }, |m| m))
+            }
+            Message::PreviewTheme(theme) => {
+                if self.ui.theme_preview != Some(*theme) {
+                    self.ui.theme_preview = Some(*theme);
+                    self.ui.ambient.set_theme(*theme);
+                }
+                Some(Task::none())
+            }
+            Message::ClearThemePreview(theme) => {
+                if self.ui.theme_preview == Some(*theme) {
+                    self.ui.theme_preview = None;
+                    self.ui
+                        .ambient
+                        .set_theme(self.core.settings.display.effective_theme());
+                }
+                Some(Task::none())
             }
             Message::UpdateAppLanguage(language) => {
                 let lang = Language::from_code(language).unwrap_or_default();

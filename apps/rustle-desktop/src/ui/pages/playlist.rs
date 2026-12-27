@@ -344,7 +344,8 @@ pub(crate) fn detail_gradient_style(
     target: Option<DetailGradientSnapshot>,
     progress: f32,
 ) -> iced::widget::container::Style {
-    let bottom = theme::background(iced_theme);
+    // Transparent bottom lets the shared right-panel glass show through.
+    let bottom = theme::background(iced_theme).scale_alpha(0.0);
 
     let Some(target) = target else {
         return match source {

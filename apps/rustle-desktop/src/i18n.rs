@@ -187,7 +187,12 @@ translation_keys! {
 
     // Settings - Display Section
     SettingsDisplayTitle,
-    SettingsDarkMode,
+    SettingsTheme,
+    SettingsThemeDesc,
+    SettingsThemePreviewHint,
+    SettingsThemePatternAurora,
+    SettingsThemePatternEmber,
+    SettingsThemePatternNeon,
     SettingsLanguage,
     SettingsPowerSavingMode,
     SettingsPowerSavingModeDesc,
@@ -331,6 +336,7 @@ translation_keys! {
     LoginScanQr,
     LoginGeneratingQr,
     LoginRefreshQr,
+    LoginCopyLink,
     LoginLoggedIn,
     LoginLogout,
 

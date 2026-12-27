@@ -65,7 +65,7 @@ fn owned_directories() -> io::Result<Vec<PathBuf>> {
 fn remove_data() -> io::Result<()> {
     if app_is_running()? {
         return Err(io::Error::other(
-            "Rustle is still running; close it before removing Rustle data",
+            "Kora is still running; close it before removing Kora data",
         ));
     }
 

@@ -915,7 +915,8 @@ impl App {
                     if let Some(unikey) = unikey {
                         Some(Task::perform(
                             async move {
-                                tokio::time::sleep(Duration::from_secs(2)).await;
+                                // Google device flow default poll interval is 5s; faster polling returns slow_down.
+                                tokio::time::sleep(Duration::from_secs(5)).await;
                                 unikey
                             },
                             Message::CheckQrStatus,
@@ -930,7 +931,8 @@ impl App {
                     if let Some(unikey) = unikey {
                         Some(Task::perform(
                             async move {
-                                tokio::time::sleep(Duration::from_secs(2)).await;
+                                // Google device flow default poll interval is 5s; faster polling returns slow_down.
+                                tokio::time::sleep(Duration::from_secs(5)).await;
                                 unikey
                             },
                             Message::CheckQrStatus,
@@ -1033,6 +1035,10 @@ impl App {
                     existing.like_songs = user_info.like_songs.clone();
                 }
                 Some(Task::none())
+            }
+
+            Message::CopyLoginUrl => {
+                Some(iced::clipboard::write("https://www.google.com/device".to_string()).discard())
             }
 
             Message::ToggleLoginPopup => {

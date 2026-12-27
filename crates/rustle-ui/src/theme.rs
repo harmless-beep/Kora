@@ -6,7 +6,7 @@ use iced::widget::{button, container, pick_list, scrollable};
 use iced::{Background, Border, Color, Shadow, Theme, Vector};
 pub mod decoration;
 pub mod palette;
-pub use palette::{application, colors};
+pub use palette::{ThemeId, application, colors};
 
 /// Bold UI weight tuned for the native platform's default sans-serif family.
 #[cfg(target_os = "macos")]
@@ -45,9 +45,15 @@ pub const TEXT_SIZE_DISPLAY: f32 = 48.0;
 
 /// 1080P reference height resolved by the shared chrome token.
 pub const TOP_BAR_HEIGHT: f32 = 68.0;
-pub const TOP_BAR_BACKGROUND_ALPHA: f32 = 0.78;
 /// 1080P reference width of Iced's default vertical scrollbar at the right edge.
 pub const TOP_BAR_SCROLLBAR_GUTTER_WIDTH: f32 = 10.0;
+
+/// Glass chrome opacity `(dark, light)`. Tuned against the ambient shader's
+/// brightest glow so muted text keeps at least 4.5:1 contrast on every theme.
+pub const MAIN_GLASS_ALPHA: (f32, f32) = (0.82, 0.70);
+pub const SIDEBAR_GLASS_ALPHA: (f32, f32) = (0.76, 0.64);
+pub const PLAYER_BAR_GLASS_ALPHA: (f32, f32) = (0.80, 0.68);
+pub const TOP_BAR_GLASS_ALPHA: (f32, f32) = (0.70, 0.60);
 
 /// Root-rem-resolved dimensions shared by reusable theme style callbacks.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -80,11 +86,15 @@ pub fn background(theme: &Theme) -> Color {
     colors(theme).canvas
 }
 
+/// Translucent canvas surface that lets the ambient backdrop show through.
+pub fn canvas_glass(theme: &Theme, alphas: (f32, f32)) -> Color {
+    let alpha = if is_dark(theme) { alphas.0 } else { alphas.1 };
+    crate::color::with_alpha(background(theme), alpha)
+}
+
 /// Translucent background used by the fixed top-bar overlay.
 pub fn top_bar_background(theme: &Theme) -> Color {
-    let mut color = background(theme);
-    color.a = TOP_BAR_BACKGROUND_ALPHA;
-    color
+    canvas_glass(theme, TOP_BAR_GLASS_ALPHA)
 }
 
 /// Get sidebar color based on theme
@@ -161,22 +171,40 @@ pub fn surface_hover(theme: &Theme) -> Color {
 // Container Styles
 // ============================================================================
 
-/// Main content area background
+/// Main glass layer that sits directly over the ambient backdrop.
 pub fn main_content(theme: &Theme) -> container::Style {
     container::Style {
-        background: Some(Background::Color(background(theme))),
+        background: Some(Background::Color(canvas_glass(theme, MAIN_GLASS_ALPHA))),
         text_color: Some(text_primary(theme)),
         ..Default::default()
     }
 }
 
-/// Sidebar background
-pub fn sidebar(theme: &Theme) -> container::Style {
+/// Page root that sits on an existing glass layer (no second background).
+pub fn content_pane(theme: &Theme) -> container::Style {
     container::Style {
-        background: Some(Background::Color(sidebar_bg(theme))),
+        background: None,
         text_color: Some(text_primary(theme)),
         ..Default::default()
     }
+}
+
+/// Sidebar glass background
+pub fn sidebar(theme: &Theme) -> container::Style {
+    container::Style {
+        background: Some(Background::Color(canvas_glass_for(
+            sidebar_bg(theme),
+            theme,
+            SIDEBAR_GLASS_ALPHA,
+        ))),
+        text_color: Some(text_primary(theme)),
+        ..Default::default()
+    }
+}
+
+fn canvas_glass_for(color: Color, theme: &Theme, alphas: (f32, f32)) -> Color {
+    let alpha = if is_dark(theme) { alphas.0 } else { alphas.1 };
+    crate::color::with_alpha(color, alpha)
 }
 
 /// Login popup container
@@ -221,10 +249,12 @@ pub fn primary_button(
     match status {
         button::Status::Hovered => button::Style {
             background: Some(Background::Color(accent_hover(theme))),
+            shadow: accent_glow(theme, 0.55),
             ..base
         },
         button::Status::Pressed => button::Style {
             background: Some(Background::Color(colors(theme).accent_pressed)),
+            shadow: accent_glow(theme, 0.3),
             ..base
         },
         button::Status::Disabled => button::Style {
@@ -564,9 +594,9 @@ pub fn shadow_color(theme: &Theme) -> Color {
     }
 }
 
-/// Player bar background
+/// Player bar glass background
 pub fn player_bar_bg(theme: &Theme) -> Color {
-    sidebar_bg(theme)
+    canvas_glass_for(sidebar_bg(theme), theme, PLAYER_BAR_GLASS_ALPHA)
 }
 
 /// Top border color used by the player bar and matching sidebar footer separator
@@ -603,6 +633,21 @@ pub fn lerp_color(from: Color, to: Color, progress: f32) -> Color {
     crate::color::mix(from, to, progress)
 }
 
+/// Accent-tinted hover backdrop for animated icon buttons.
+pub fn accent_hover_bg(theme: &Theme, progress: f32) -> Color {
+    crate::color::with_alpha(accent(theme), 0.18 * progress.clamp(0.0, 1.0))
+}
+
+/// Soft accent halo that grows with hover progress.
+pub fn accent_glow(theme: &Theme, strength: f32) -> Shadow {
+    let strength = strength.clamp(0.0, 1.0);
+    Shadow {
+        color: crate::color::with_alpha(accent(theme), 0.45 * strength),
+        offset: Vector::new(0.0, 0.0),
+        blur_radius: 22.0 * strength,
+    }
+}
+
 /// Animated text color based on progress (for hover animations)
 pub fn animated_text(theme: &Theme, progress: f32) -> Color {
     lerp_color(text_secondary(theme), text_primary(theme), progress)
@@ -620,15 +665,15 @@ pub fn close_button_hover(theme: &Theme) -> Color {
 
 /// Spectrum meter colors
 pub fn spectrum_green() -> Color {
-    palette::DARK.success
+    palette::palette(ThemeId::Midnight).success
 }
 
 pub fn spectrum_yellow() -> Color {
-    palette::DARK.warning
+    palette::palette(ThemeId::Midnight).warning
 }
 
 pub fn spectrum_red() -> Color {
-    palette::DARK.danger
+    palette::palette(ThemeId::Midnight).danger
 }
 
 /// Settings page title color

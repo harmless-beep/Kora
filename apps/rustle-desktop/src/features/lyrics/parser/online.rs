@@ -365,7 +365,7 @@ async fn fetch_ncm_candidates(
 fn build_http_client(proxy_url: Option<&str>) -> Result<reqwest::Client> {
     let mut builder = reqwest::Client::builder()
         .timeout(HTTP_TIMEOUT)
-        .user_agent("Rustle/0.5 multi-source-lyrics");
+        .user_agent("Kora/0.5 multi-source-lyrics");
     if let Some(proxy_url) = proxy_url
         && let Ok(proxy) = reqwest::Proxy::all(proxy_url)
     {

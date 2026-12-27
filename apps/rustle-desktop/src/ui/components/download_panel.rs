@@ -165,10 +165,7 @@ pub fn download_panel(
             .top(top_bar_height(&context))
             .bottom(tokens.space(12.0)),
     )
-    .style(|theme| container::Style {
-        background: Some(Background::Color(theme::background(theme))),
-        ..Default::default()
-    });
+    .style(theme::content_pane);
 
     // Scrollable body — matches settings scrollable_content
     let scrollable_content = crate::ui::widgets::smooth_scroll(
@@ -193,7 +190,7 @@ pub fn download_panel(
     )
     .width(Length::Fill)
     .height(Length::Fill)
-    .style(theme::main_content)
+    .style(theme::content_pane)
     .into()
 }
 

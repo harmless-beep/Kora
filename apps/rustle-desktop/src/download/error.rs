@@ -68,8 +68,8 @@ impl From<DownloadError> for AppError {
         let summary = match code {
             ErrorCode::NetworkTimeout => "The download timed out",
             ErrorCode::NetworkRequestFailed => "The download request failed",
-            ErrorCode::StoragePermissionDenied => "Rustle cannot write to the download folder",
-            ErrorCode::StorageQueryFailed => "Rustle could not save the downloaded file",
+            ErrorCode::StoragePermissionDenied => "Kora cannot write to the download folder",
+            ErrorCode::StorageQueryFailed => "Kora could not save the downloaded file",
             ErrorCode::MediaReadFailed
             | ErrorCode::MediaUnsupportedFormat
             | ErrorCode::MediaIntegrityFailed => "The downloaded audio file is invalid",

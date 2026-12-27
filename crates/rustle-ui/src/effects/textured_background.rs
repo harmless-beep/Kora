@@ -534,15 +534,6 @@ fn extract_mesh_colors(
     vec![[1.0, 1.0, 1.0]; cp_width * cp_height]
 }
 
-/// 默认背景色 - 用于没有封面时的默认背景
-/// 使用柔和的蓝灰色渐变，减少紫色
-const DEFAULT_BG_COLORS: [crate::color::Oklcha; 4] = [
-    crate::color::Oklcha::new(0.36, 0.045, 185.0, 1.0),
-    crate::color::Oklcha::new(0.40, 0.055, 210.0, 1.0),
-    crate::color::Oklcha::new(0.28, 0.035, 230.0, 1.0),
-    crate::color::Oklcha::new(0.23, 0.025, 185.0, 1.0),
-];
-
 /// Textured Background Program
 ///
 /// 管理多个 mesh 状态，实现平滑过渡动画
@@ -554,14 +545,16 @@ pub struct TexturedBackgroundProgram {
     target_volume: f32,
     time: f32,
     has_cover: bool,
-    /// 默认背景状态（深色渐变）
+    /// 默认背景状态（跟随主题的四角渐变）
     default_state: Option<MeshState>,
 }
 
 impl TexturedBackgroundProgram {
     pub fn new() -> Self {
         // 在初始化时就创建默认背景，避免每次 draw 都创建
-        let default_state = Self::create_default_background(true);
+        let default_state = Self::create_default_background(&crate::theme::palette::backdrop(
+            crate::theme::ThemeId::Midnight,
+        ));
 
         Self {
             mesh_states: Vec::new(),
@@ -574,17 +567,18 @@ impl TexturedBackgroundProgram {
         }
     }
 
-    /// 创建默认的深色渐变背景
-    fn create_default_background(device_available: bool) -> Option<MeshState> {
-        if !device_available {
-            return None;
-        }
+    /// 重建没有封面时使用的默认渐变背景
+    pub fn set_default_colors(&mut self, corners: [crate::color::Oklcha; 4]) {
+        self.default_state = Self::create_default_background(&corners);
+    }
 
+    /// 创建默认的渐变背景
+    fn create_default_background(corners: &[crate::color::Oklcha; 4]) -> Option<MeshState> {
         // 使用大纹理尺寸以获得完全平滑的渐变（512x512）
         let size = 512u32;
         let mut pixels = Vec::with_capacity((size * size * 4) as usize);
 
-        let corners = DEFAULT_BG_COLORS.map(|color| color.lab());
+        let corners = corners.map(|color| color.lab());
         for y in 0..size {
             for x in 0..size {
                 // 使用双线性插值在四个角的颜色之间过渡

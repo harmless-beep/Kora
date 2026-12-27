@@ -1,6 +1,6 @@
-//! Login popup component with QR code display
+//! Login popup component with Google device sign-in display.
 //!
-//! Displays QR code for NCM login with status messages.
+//! Displays the Google device QR code, the user code, and status messages.
 
 use iced::mouse::Interaction;
 use iced::widget::{Space, button, column, container, mouse_area, row, svg, text};
@@ -16,14 +16,20 @@ use crate::ui::{overlay, theme, widgets};
 
 // Visual dimensions are 1080P reference pixels resolved through `UiTokens`.
 const POPUP_WIDTH: f32 = 320.0;
-const POPUP_HEIGHT: f32 = 400.0;
+const POPUP_HEIGHT: f32 = 500.0;
 const QR_SIZE: f32 = 200.0;
+const DEVICE_LOGIN_URL: &str = "google.com/device";
 
 /// Build the login popup view
+#[expect(
+    clippy::too_many_arguments,
+    reason = "renderer takes the normalized login popup state and responsive context from the app view"
+)]
 pub fn view<'a>(
     context: ResponsiveContext,
     is_open: bool,
     qr_code_path: Option<&'a PathBuf>,
+    user_code: Option<&'a str>,
     qr_status: Option<&'a str>,
     user_info: Option<&'a UserInfo>,
     is_logged_in: bool,
@@ -47,10 +53,10 @@ pub fn view<'a>(
         if let Some(user) = user_info {
             view_logged_in(user, locale, tokens)
         } else {
-            view_qr_login(qr_code_path, qr_status, locale, tokens)
+            view_qr_login(qr_code_path, user_code, qr_status, locale, tokens)
         }
     } else {
-        view_qr_login(qr_code_path, qr_status, locale, tokens)
+        view_qr_login(qr_code_path, user_code, qr_status, locale, tokens)
     };
 
     // Popup container with mouse_area to prevent click-through to backdrop
@@ -92,9 +98,10 @@ pub fn view<'a>(
     )
 }
 
-/// View for QR code login
+/// View for Google device login
 fn view_qr_login<'a>(
     qr_code_path: Option<&'a PathBuf>,
+    user_code: Option<&'a str>,
     qr_status: Option<&'a str>,
     locale: Locale,
     tokens: crate::ui::responsive::UiTokens,
@@ -145,6 +152,51 @@ fn view_qr_login<'a>(
         .into()
     };
 
+    let mut children: Vec<Element<'_, Message>> = vec![
+        title.into(),
+        Space::new().height(tokens.space(20.0)).into(),
+        qr_display,
+    ];
+
+    if let Some(code) = user_code.filter(|code| !code.is_empty()) {
+        children.push(Space::new().height(tokens.space(12.0)).into());
+        children.push(
+            text(code.to_string())
+                .size(tokens.text(TextRole::Subtitle))
+                .font(iced::Font::DEFAULT.weight(BOLD_WEIGHT))
+                .style(|theme| text::Style {
+                    color: Some(theme::text_primary(theme)),
+                })
+                .into(),
+        );
+        children.push(Space::new().height(tokens.space(8.0)).into());
+        children.push(
+            row![
+                text(DEVICE_LOGIN_URL)
+                    .size(tokens.text(TextRole::Body))
+                    .style(|theme| text::Style {
+                        color: Some(theme::text_secondary(theme)),
+                    }),
+                Space::new().width(tokens.space(8.0)),
+                button(
+                    text(locale.get(Key::LoginCopyLink).to_string())
+                        .size(tokens.text(TextRole::Caption)),
+                )
+                .padding(
+                    Padding::new(tokens.space(4.0))
+                        .left(tokens.space(10.0))
+                        .right(tokens.space(10.0)),
+                )
+                .style(move |theme, status| {
+                    theme::secondary_button(theme, status, tokens.theme_metrics())
+                })
+                .on_press(Message::CopyLoginUrl),
+            ]
+            .align_y(Alignment::Center)
+            .into(),
+        );
+    }
+
     let status_text = text(qr_status.unwrap_or(locale.get(Key::LoginInstructions)))
         .size(tokens.text(TextRole::Body))
         .style(|theme| text::Style {
@@ -178,19 +230,16 @@ fn view_qr_login<'a>(
     .style(move |theme, status| theme::secondary_button(theme, status, tokens.theme_metrics()))
     .on_press(Message::RequestQrCode);
 
-    column![
-        title,
-        Space::new().height(tokens.space(24.0)),
-        qr_display,
-        Space::new().height(tokens.space(16.0)),
-        status_text,
-        Space::new().height(tokens.space(16.0)),
-        refresh_button,
-    ]
-    .spacing(0)
-    .align_x(Alignment::Center)
-    .width(Fill)
-    .into()
+    children.push(Space::new().height(tokens.space(12.0)).into());
+    children.push(status_text.into());
+    children.push(Space::new().height(tokens.space(12.0)).into());
+    children.push(refresh_button.into());
+
+    column(children)
+        .spacing(0)
+        .align_x(Alignment::Center)
+        .width(Fill)
+        .into()
 }
 
 /// View for logged in user

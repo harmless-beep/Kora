@@ -5,16 +5,17 @@
 //! Clicking tab scrolls to corresponding section
 
 use iced::widget::{
-    Space, button, column, container, pick_list, row, scrollable, svg, text, text_input, toggler,
-    tooltip,
+    Space, button, column, container, mouse_area, pick_list, row, scrollable, shader, stack, svg,
+    text, text_input, toggler, tooltip,
 };
-use iced::{Alignment, Background, Border, ContentFit, Element, Fill, Length, Padding};
+use iced::{Alignment, Background, Border, Color, ContentFit, Element, Fill, Length, Padding};
 
 use crate::app::{ImageState, Message, SettingsSection};
 use crate::features::{Action, KeyBindings, Settings, ShortcutScope};
 use crate::i18n::{Key, Language, Locale};
 use crate::image::ImageKind;
 use crate::ui::animation::SmoothScrollTarget;
+use crate::ui::effects::ambient::AmbientBackdropProgram;
 use crate::ui::responsive::{
     RadiusRole, ResponsiveContext, ShortcutTablesLayout, TextRole, shortcut_tables_layout,
     top_bar_height,
@@ -34,6 +35,8 @@ pub struct SettingsPageView<'a> {
     pub user_info: Option<&'a crate::app::UserInfo>,
     pub image_state: &'a ImageState,
     pub cache_stats: Option<&'a crate::cache::CacheStats>,
+    pub ambient: &'a AmbientBackdropProgram,
+    pub preview_theme: Option<theme::ThemeId>,
     pub context: ResponsiveContext,
 }
 
@@ -50,6 +53,8 @@ pub fn view<'a>(view: SettingsPageView<'a>) -> Element<'a, Message> {
         user_info,
         image_state,
         cache_stats,
+        ambient,
+        preview_theme,
         context,
     } = view;
     let tokens = context.tokens;
@@ -74,25 +79,26 @@ pub fn view<'a>(view: SettingsPageView<'a>) -> Element<'a, Message> {
                 .bottom(tokens.space(20.0))
                 .left(tokens.space(32.0)),
         )
-        .style(move |theme| container::Style {
-            background: Some(Background::Color(theme::background(theme))),
-            ..Default::default()
-        });
+        .style(theme::content_pane);
 
     // All sections on one page
-    let all_sections = all_sections_content(SettingsSections {
-        settings,
-        proxy_draft,
-        audio_devices: &audio_devices,
-        font_families: &font_families,
-        locale,
-        editing_keybinding,
-        is_logged_in,
-        user_info,
-        image_state,
-        cache_stats,
-        context,
-    });
+    let all_sections = all_sections_content(
+        SettingsSections {
+            settings,
+            proxy_draft,
+            locale,
+            editing_keybinding,
+            is_logged_in,
+            user_info,
+            image_state,
+            cache_stats,
+            ambient,
+            preview_theme,
+            context,
+        },
+        &audio_devices,
+        &font_families,
+    );
 
     let scrollable_content = crate::ui::widgets::smooth_scroll(
         scrollable(
@@ -127,7 +133,7 @@ pub fn view<'a>(view: SettingsPageView<'a>) -> Element<'a, Message> {
     )
     .width(Fill)
     .height(Fill)
-    .style(theme::main_content)
+    .style(theme::content_pane)
     .into()
 }
 
@@ -238,29 +244,33 @@ fn tab_bar(
 struct SettingsSections<'a> {
     settings: &'a Settings,
     proxy_draft: Option<&'a crate::app::ProxyDraft>,
-    audio_devices: &'a [(String, String)],
-    font_families: &'a [String],
     locale: Locale,
     editing_keybinding: Option<(Action, ShortcutScope)>,
     is_logged_in: bool,
     user_info: Option<&'a crate::app::UserInfo>,
     image_state: &'a ImageState,
     cache_stats: Option<&'a crate::cache::CacheStats>,
+    ambient: &'a AmbientBackdropProgram,
+    preview_theme: Option<theme::ThemeId>,
     context: ResponsiveContext,
 }
 
-fn all_sections_content(view: SettingsSections<'_>) -> Element<'static, Message> {
+fn all_sections_content<'a>(
+    view: SettingsSections<'a>,
+    audio_devices: &[(String, String)],
+    font_families: &[String],
+) -> Element<'a, Message> {
     let SettingsSections {
         settings,
         proxy_draft,
-        audio_devices,
-        font_families,
         locale,
         editing_keybinding,
         is_logged_in,
         user_info,
         image_state,
         cache_stats,
+        ambient,
+        preview_theme,
         context,
     } = view;
     use crate::app::SettingsSection;
@@ -285,7 +295,14 @@ fn all_sections_content(view: SettingsSections<'_>) -> Element<'static, Message>
         container(column![
             section_header(locale.get(Key::SettingsDisplayTitle), context),
             Space::new().height(context.tokens.space(16.0)),
-            display_section(settings, font_families, locale, context),
+            display_section(
+                settings,
+                font_families,
+                locale,
+                ambient,
+                preview_theme,
+                context,
+            ),
         ])
         .id(SettingsSection::Display.widget_id()),
         Space::new().height(context.tokens.space(40.0)),
@@ -660,28 +677,45 @@ fn audio_engine_entry_row(locale: Locale, context: ResponsiveContext) -> Element
         .into()
 }
 
-fn display_section(
-    settings: &Settings,
+fn display_section<'a>(
+    settings: &'a Settings,
     font_families: &[String],
     locale: Locale,
+    ambient: &'a AmbientBackdropProgram,
+    preview_theme: Option<theme::ThemeId>,
     context: ResponsiveContext,
-) -> Element<'static, Message> {
+) -> Element<'a, Message> {
     use crate::features::CloseBehavior;
 
     let tokens = context.tokens;
 
     let current_language = Language::from_code(&settings.display.language).unwrap_or_default();
 
+    let current_theme = settings.display.effective_theme();
+    let shown_theme = preview_theme.unwrap_or(current_theme);
+
     column![
         setting_row(
             context,
-            locale.get(Key::SettingsDarkMode),
-            None,
-            toggler(settings.display.dark_mode)
-                .on_toggle(Message::UpdateDarkMode)
-                .size(tokens.text(TextRole::Title))
+            locale.get(Key::SettingsTheme),
+            Some(locale.get(Key::SettingsThemeDesc)),
+            text(shown_theme.name())
+                .size(tokens.text(TextRole::Body))
+                .style(|theme| text::Style {
+                    color: Some(theme::accent(theme))
+                })
                 .into()
         ),
+        container(
+            column![
+                theme_stage(shown_theme, ambient, locale, context),
+                theme_gallery(current_theme, preview_theme, context),
+            ]
+            .spacing(tokens.space(14.0))
+            .width(Fill),
+        )
+        .padding(Padding::new(tokens.space(16.0)).top(0.0))
+        .width(Fill),
         divider(context),
         setting_row(
             context,
@@ -1475,6 +1509,382 @@ fn shortcut_cell(
     .padding(tokens.space(5.0));
 
     container(edit_button).width(Fill).into()
+}
+
+/// Live Theme Studio stage: the real ambient shader behind a miniature glass
+/// window painted with the previewed palette.
+fn theme_stage<'a>(
+    shown: theme::ThemeId,
+    ambient: &'a AmbientBackdropProgram,
+    locale: Locale,
+    context: ResponsiveContext,
+) -> Element<'a, Message> {
+    let tokens = context.tokens;
+    let palette = theme::palette::palette(shown);
+    let atmosphere = shown.atmosphere();
+    let pattern_key = match atmosphere.pattern {
+        theme::palette::AtmospherePattern::Aurora => Key::SettingsThemePatternAurora,
+        theme::palette::AtmospherePattern::Ember => Key::SettingsThemePatternEmber,
+        theme::palette::AtmospherePattern::Neon => Key::SettingsThemePatternNeon,
+    };
+
+    let scale = context.tokens.size(1.0).clamp(0.9, 1.35);
+    let stage = container(
+        stack![
+            shader(ambient).width(Fill).height(Fill),
+            container(mock_preview(palette, atmosphere.dark, scale))
+                .width(Fill)
+                .height(Fill)
+                .padding(tokens.space(14.0)),
+        ]
+        .width(Fill)
+        .height(Fill),
+    )
+    .width(Fill)
+    .height(Length::Fixed(tokens.space(210.0)))
+    .clip(true)
+    .style(move |_| container::Style {
+        background: Some(Background::Color(palette.canvas)),
+        border: Border {
+            radius: tokens.radius(RadiusRole::Large).into(),
+            width: tokens.size(1.0),
+            color: palette.border,
+        },
+        ..Default::default()
+    });
+
+    let header = row![
+        text(shown.name())
+            .size(tokens.text(TextRole::BodyLarge))
+            .style(|theme| text::Style {
+                color: Some(theme::accent(theme)),
+            }),
+        text(format!("· {}", locale.get(pattern_key)))
+            .size(tokens.text(TextRole::Caption))
+            .style(|theme| text::Style {
+                color: Some(theme::text_secondary(theme)),
+            }),
+        Space::new().width(Fill),
+        text(locale.get(Key::SettingsThemePreviewHint))
+            .size(tokens.text(TextRole::Caption))
+            .style(|theme| text::Style {
+                color: Some(theme::text_muted(theme)),
+            }),
+    ]
+    .spacing(tokens.space(6.0))
+    .align_y(Alignment::Center)
+    .width(Fill);
+
+    column![header, stage]
+        .spacing(tokens.space(8.0))
+        .width(Fill)
+        .into()
+}
+
+/// Miniature app window: sidebar, top bar, content glass and player bar.
+/// Colors come from the previewed palette so it tracks hover previews.
+fn mock_preview(
+    palette: &'static theme::palette::Palette,
+    dark: bool,
+    s: f32,
+) -> Element<'static, Message> {
+    let alpha = |pair: (f32, f32)| if dark { pair.0 } else { pair.1 };
+    let accent = palette.accent;
+    let text = palette.text;
+    let muted = palette.muted;
+    let canvas = palette.canvas;
+    let surface = palette.surface;
+    let sidebar_color = palette
+        .sidebar
+        .scale_alpha(alpha(theme::SIDEBAR_GLASS_ALPHA));
+    let main_color = canvas.scale_alpha(alpha(theme::MAIN_GLASS_ALPHA));
+    let top_color = canvas.scale_alpha(alpha(theme::TOP_BAR_GLASS_ALPHA));
+    let player_color = palette
+        .sidebar
+        .scale_alpha(alpha(theme::PLAYER_BAR_GLASS_ALPHA));
+    let rail_radius = 6.0 * s;
+
+    let sidebar = container(
+        column![
+            row![
+                mock_bar(10.0 * s, 10.0 * s, accent, 5.0 * s),
+                mock_bar(22.0 * s, 4.0 * s, text.scale_alpha(0.75), 2.0 * s),
+            ]
+            .spacing(5.0 * s)
+            .align_y(Alignment::Center),
+            mock_bar(34.0 * s, 4.0 * s, muted.scale_alpha(0.85), 2.0 * s),
+            mock_bar(26.0 * s, 4.0 * s, muted.scale_alpha(0.65), 2.0 * s),
+            mock_bar(30.0 * s, 4.0 * s, muted.scale_alpha(0.65), 2.0 * s),
+        ]
+        .spacing(6.0 * s)
+        .padding(8.0 * s),
+    )
+    .width(Length::FillPortion(2))
+    .height(Fill)
+    .style(move |_| container::Style {
+        background: Some(Background::Color(sidebar_color)),
+        ..Default::default()
+    });
+
+    let top_bar = container(
+        row![
+            mock_bar(48.0 * s, 5.0 * s, text.scale_alpha(0.9), 2.5 * s),
+            Space::new().width(Fill),
+            mock_bar(16.0 * s, 5.0 * s, accent.scale_alpha(0.9), 2.5 * s),
+            mock_bar(12.0 * s, 12.0 * s, muted.scale_alpha(0.55), 6.0 * s),
+        ]
+        .spacing(5.0 * s)
+        .align_y(Alignment::Center)
+        .padding([5.0 * s, 8.0 * s]),
+    )
+    .width(Fill)
+    .height(Length::Fixed(24.0 * s))
+    .style(move |_| container::Style {
+        background: Some(Background::Color(top_color)),
+        ..Default::default()
+    });
+
+    let card = |tone: f32| -> Element<'static, Message> {
+        container(
+            column![
+                mock_bar(14.0 * s, 14.0 * s, accent.scale_alpha(0.9), 4.0 * s),
+                mock_bar(
+                    26.0 * s,
+                    3.0 * s,
+                    text.scale_alpha(0.55 + 0.3 * tone),
+                    1.5 * s
+                ),
+                mock_bar(20.0 * s, 3.0 * s, muted.scale_alpha(0.65), 1.5 * s),
+            ]
+            .spacing(4.0 * s),
+        )
+        .width(Length::FillPortion(1))
+        .padding(rail_radius)
+        .style(move |_| container::Style {
+            background: Some(Background::Color(surface.scale_alpha(0.82))),
+            border: Border {
+                radius: rail_radius.into(),
+                width: 1.0,
+                color: palette.border.scale_alpha(0.7),
+            },
+            ..Default::default()
+        })
+        .into()
+    };
+
+    let body = container(
+        column![
+            mock_bar(96.0 * s, 11.0 * s, text.scale_alpha(0.92), 5.0 * s),
+            mock_bar(72.0 * s, 5.0 * s, muted.scale_alpha(0.85), 2.5 * s),
+            mock_bar(58.0 * s, 5.0 * s, muted.scale_alpha(0.65), 2.5 * s),
+            row![card(0.0), card(0.5), card(1.0)]
+                .spacing(6.0 * s)
+                .width(Fill),
+        ]
+        .spacing(5.0 * s)
+        .padding(10.0 * s)
+        .width(Fill),
+    )
+    .width(Fill)
+    .height(Fill)
+    .clip(true)
+    .style(move |_| container::Style {
+        background: Some(Background::Color(main_color)),
+        ..Default::default()
+    });
+
+    let player = container(
+        row![
+            mock_bar(16.0 * s, 16.0 * s, accent.scale_alpha(0.95), 8.0 * s),
+            column![
+                mock_bar(56.0 * s, 3.5 * s, text.scale_alpha(0.85), 1.8 * s),
+                mock_bar(40.0 * s, 3.0 * s, muted.scale_alpha(0.7), 1.5 * s),
+            ]
+            .spacing(3.0 * s),
+            Space::new().width(Fill),
+            mock_bar(18.0 * s, 4.0 * s, accent.scale_alpha(0.9), 2.0 * s),
+            mock_bar(18.0 * s, 4.0 * s, accent.scale_alpha(0.9), 2.0 * s),
+        ]
+        .spacing(6.0 * s)
+        .align_y(Alignment::Center)
+        .padding([5.0 * s, 8.0 * s]),
+    )
+    .width(Fill)
+    .height(Length::Fixed(26.0 * s))
+    .style(move |_| container::Style {
+        background: Some(Background::Color(player_color)),
+        ..Default::default()
+    });
+
+    let main = column![top_bar, body, player]
+        .width(Length::FillPortion(8))
+        .height(Fill);
+
+    row![sidebar, main].width(Fill).height(Fill).into()
+}
+
+fn mock_bar(width: f32, height: f32, color: Color, radius: f32) -> Element<'static, Message> {
+    container(Space::new())
+        .width(Length::Fixed(width.max(1.0)))
+        .height(Length::Fixed(height.max(1.0)))
+        .style(move |_| container::Style {
+            background: Some(Background::Color(color)),
+            border: Border {
+                radius: radius.into(),
+                ..Default::default()
+            },
+            ..Default::default()
+        })
+        .into()
+}
+
+fn theme_gallery(
+    selected: theme::ThemeId,
+    preview_theme: Option<theme::ThemeId>,
+    context: ResponsiveContext,
+) -> Element<'static, Message> {
+    let tokens = context.tokens;
+    let columns = if context.profile.is_compact() { 3 } else { 5 };
+    let rows: Vec<Element<'static, Message>> = theme::ThemeId::ALL
+        .chunks(columns)
+        .map(|chunk| {
+            let mut cards: Vec<Element<'static, Message>> = chunk
+                .iter()
+                .map(|&id| theme_card(id, id == selected, preview_theme == Some(id), context))
+                .collect();
+            while cards.len() < columns {
+                cards.push(Space::new().width(Fill).into());
+            }
+            row(cards).spacing(tokens.space(8.0)).width(Fill).into()
+        })
+        .collect();
+
+    column(rows).spacing(tokens.space(8.0)).width(Fill).into()
+}
+
+fn theme_card(
+    id: theme::ThemeId,
+    selected: bool,
+    hovered: bool,
+    context: ResponsiveContext,
+) -> Element<'static, Message> {
+    let tokens = context.tokens;
+    let palette = theme::palette::palette(id);
+    let atmosphere = id.atmosphere();
+    let [glow_a, glow_b, _] = atmosphere.srgb();
+    let dark = atmosphere.dark;
+    let canvas = palette.canvas;
+
+    // Static stand-in for the ambient shader background: canvas with the
+    // theme's glow colors blended in, like the shader's composite.
+    let gradient_preview = container(Space::new())
+        .width(Fill)
+        .height(Fill)
+        .style(move |_| container::Style {
+            background: Some(Background::Gradient(iced::Gradient::Linear(if dark {
+                iced::gradient::Linear::new(std::f32::consts::FRAC_PI_2)
+                    .add_stop(0.0, canvas)
+                    .add_stop(0.55, theme::lerp_color(canvas, glow_a, 0.45))
+                    .add_stop(1.0, theme::lerp_color(canvas, glow_b, 0.72))
+            } else {
+                iced::gradient::Linear::new(std::f32::consts::FRAC_PI_2)
+                    .add_stop(0.0, canvas)
+                    .add_stop(0.5, theme::lerp_color(canvas, glow_a, 0.78))
+                    .add_stop(1.0, theme::lerp_color(canvas, glow_b, 0.5))
+            }))),
+            border: Border {
+                radius: tokens.radius(RadiusRole::Medium).into(),
+                ..Default::default()
+            },
+            ..Default::default()
+        });
+
+    let preview = container(
+        stack![
+            gradient_preview,
+            container(mock_preview(palette, dark, 0.46))
+                .width(Fill)
+                .height(Fill)
+                .padding(tokens.space(3.0)),
+        ]
+        .width(Fill)
+        .height(Fill),
+    )
+    .width(Fill)
+    .height(Length::Fixed(tokens.space(68.0)))
+    .clip(true)
+    .style(move |_| container::Style {
+        background: Some(Background::Color(canvas)),
+        border: Border {
+            radius: tokens.radius(RadiusRole::Medium).into(),
+            width: tokens.size(1.0),
+            color: palette.border,
+        },
+        ..Default::default()
+    });
+
+    let label = text(id.name())
+        .size(tokens.text(TextRole::Caption))
+        .style(move |theme| text::Style {
+            color: Some(if selected || hovered {
+                theme::accent(theme)
+            } else {
+                theme::text_secondary(theme)
+            }),
+        });
+
+    let card = button(
+        column![preview, label]
+            .spacing(tokens.space(6.0))
+            .align_x(Alignment::Center)
+            .width(Fill),
+    )
+    .width(Fill)
+    .padding(tokens.space(6.0))
+    .style(|theme, _status| button::Style {
+        background: None,
+        border: Border::default(),
+        text_color: theme::text_primary(theme),
+        ..Default::default()
+    })
+    .on_press(Message::UpdateTheme(id));
+
+    let surface = widgets::hover_surface(card).style(move |theme, progress| container::Style {
+        background: Some(Background::Color(if selected {
+            theme::accent_subtle(theme)
+        } else if hovered {
+            theme::accent_hover_bg(theme, 0.35 + progress * 0.65)
+        } else {
+            theme::accent_hover_bg(theme, progress * 0.7)
+        })),
+        border: Border {
+            radius: tokens.radius(RadiusRole::Medium).into(),
+            width: if selected || hovered {
+                tokens.size(1.5)
+            } else {
+                tokens.size(1.0)
+            },
+            color: if selected || hovered {
+                theme::accent(theme)
+            } else {
+                theme::lerp_color(Color::TRANSPARENT, theme::border_color(theme), progress)
+            },
+        },
+        shadow: if selected {
+            theme::accent_glow(theme, 0.3 + 0.25 * progress)
+        } else if hovered {
+            theme::accent_glow(theme, 0.35)
+        } else {
+            theme::accent_glow(theme, 0.25 * progress)
+        },
+        text_color: Some(theme::text_primary(theme)),
+        ..Default::default()
+    });
+
+    mouse_area(surface)
+        .on_enter(Message::PreviewTheme(id))
+        .on_exit(Message::ClearThemePreview(id))
+        .into()
 }
 
 fn divider(context: ResponsiveContext) -> Element<'static, Message> {

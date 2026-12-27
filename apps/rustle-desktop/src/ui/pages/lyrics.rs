@@ -61,6 +61,7 @@ pub struct LyricsPageView<'a> {
     pub is_fm_mode: bool,
     pub is_maximized: bool,
     pub display_mode: LyricsDisplayMode,
+    pub theme: theme::ThemeId,
     pub context: ResponsiveContext,
 }
 
@@ -87,8 +88,10 @@ pub fn view<'a>(view: LyricsPageView<'a>) -> Element<'a, Message> {
         is_fm_mode,
         is_maximized,
         display_mode,
+        theme: theme_id,
         context,
     } = view;
+    let lyrics_theme = theme::application(theme_id.lyrics_variant());
     let (cached_engine_lines, placeholder) = match cached_engine_lines {
         Some(lines) if lines.len() == 1 && locale.instrumental_marker(&lines[0].text).is_some() => {
             (None, locale.get(crate::i18n::Key::LyricsPureMusic))
@@ -100,21 +103,24 @@ pub fn view<'a>(view: LyricsPageView<'a>) -> Element<'a, Message> {
 
     let content: Element<'a, Message> = match lyrics_page_layout(context) {
         LyricsPageLayout::Split => {
-            let artwork_panel = build_artwork_panel(ArtworkPanelView {
-                locale,
-                song,
-                image_state,
-                current_artists,
-                is_playing,
-                position,
-                duration_secs,
-                play_mode,
-                is_liked,
-                download_progress,
-                is_fm_mode,
-                context,
-                presentation: ArtworkPanelPresentation::Wide,
-            });
+            let artwork_panel = build_artwork_panel(
+                ArtworkPanelView {
+                    locale,
+                    song,
+                    image_state,
+                    current_artists,
+                    is_playing,
+                    position,
+                    duration_secs,
+                    play_mode,
+                    is_liked,
+                    download_progress,
+                    is_fm_mode,
+                    context,
+                    presentation: ArtworkPanelPresentation::Wide,
+                },
+                &lyrics_theme,
+            );
             let lyrics_panel = if power_saving_mode {
                 build_simple_lyrics_panel(
                     placeholder,
@@ -157,6 +163,7 @@ pub fn view<'a>(view: LyricsPageView<'a>) -> Element<'a, Message> {
                 LyricsDisplayMode::Artwork => 0.0,
                 LyricsDisplayMode::Lyrics => 1.0,
             };
+            let focus_theme = lyrics_theme.clone();
 
             transition(
                 target,
@@ -170,21 +177,24 @@ pub fn view<'a>(view: LyricsPageView<'a>) -> Element<'a, Message> {
                     let visible_mode = lyrics_mode_at_progress(progress);
                     let body: Element<'a, Message> = match visible_mode {
                         LyricsDisplayMode::Artwork => {
-                            let artwork_panel = build_artwork_panel(ArtworkPanelView {
-                                locale,
-                                song,
-                                image_state,
-                                current_artists,
-                                is_playing,
-                                position,
-                                duration_secs,
-                                play_mode,
-                                is_liked,
-                                download_progress,
-                                is_fm_mode,
-                                context,
-                                presentation: ArtworkPanelPresentation::Focus,
-                            });
+                            let artwork_panel = build_artwork_panel(
+                                ArtworkPanelView {
+                                    locale,
+                                    song,
+                                    image_state,
+                                    current_artists,
+                                    is_playing,
+                                    position,
+                                    duration_secs,
+                                    play_mode,
+                                    is_liked,
+                                    download_progress,
+                                    is_fm_mode,
+                                    context,
+                                    presentation: ArtworkPanelPresentation::Focus,
+                                },
+                                &focus_theme,
+                            );
                             let horizontal_padding = tokens.space(24.0);
                             let minimum_vertical_padding = tokens.space(16.0);
 
@@ -538,7 +548,7 @@ pub fn view<'a>(view: LyricsPageView<'a>) -> Element<'a, Message> {
     // preserving the controls and scrollable lyrics inside this full-screen surface.
     overlay::block_mouse_events(
         iced::widget::themer(
-            Some(theme::application(true)),
+            Some(lyrics_theme),
             container(content_with_shader).width(Fill).height(Fill),
         )
         .into(),
@@ -593,7 +603,10 @@ struct ArtworkPanelView<'a> {
     presentation: ArtworkPanelPresentation,
 }
 
-fn build_artwork_panel<'a>(view: ArtworkPanelView<'a>) -> Element<'a, Message> {
+fn build_artwork_panel<'a>(
+    view: ArtworkPanelView<'a>,
+    ui_theme: &iced::Theme,
+) -> Element<'a, Message> {
     let ArtworkPanelView {
         locale,
         song,
@@ -706,9 +719,9 @@ fn build_artwork_panel<'a>(view: ArtworkPanelView<'a>) -> Element<'a, Message> {
             icons::HEART_OUTLINE
         };
         let heart_color = if is_liked {
-            theme::accent(&iced::Theme::Dark)
+            theme::accent(ui_theme)
         } else {
-            theme::text_secondary(&iced::Theme::Dark)
+            theme::text_secondary(ui_theme)
         };
         button(
             svg(svg::Handle::from_memory(heart_icon.as_bytes()))
@@ -742,7 +755,7 @@ fn build_artwork_panel<'a>(view: ArtworkPanelView<'a>) -> Element<'a, Message> {
                 .width(tokens.icon(IconRole::Large))
                 .height(tokens.icon(IconRole::Large))
                 .style(|_theme, _status| svg::Style {
-                    color: Some(theme::opaque_color(theme::icon_muted(&iced::Theme::Dark))),
+                    color: Some(theme::opaque_color(theme::icon_muted(_theme))),
                 })
                 .opacity(0.4_f32),
         )
@@ -831,9 +844,7 @@ fn build_right_panel_engine<'a>(
                         .width(tokens.icon(IconRole::Hero))
                         .height(tokens.icon(IconRole::Hero))
                         .style(|_theme: &iced::Theme, _status| svg::Style {
-                            color: Some(theme::opaque_color(
-                                theme::icon_muted(&iced::Theme::Dark,)
-                            )),
+                            color: Some(theme::opaque_color(theme::icon_muted(_theme))),
                         })
                         .opacity(0.4_f32),
                     Space::new().height(tokens.space(16.0)),
@@ -977,9 +988,7 @@ fn build_simple_lyrics_panel(
                         .width(tokens.icon(IconRole::Hero))
                         .height(tokens.icon(IconRole::Hero))
                         .style(|_theme: &iced::Theme, _status| svg::Style {
-                            color: Some(theme::opaque_color(
-                                theme::icon_muted(&iced::Theme::Dark,)
-                            )),
+                            color: Some(theme::opaque_color(theme::icon_muted(_theme))),
                         })
                         .opacity(0.4_f32),
                     Space::new().height(tokens.space(16.0)),

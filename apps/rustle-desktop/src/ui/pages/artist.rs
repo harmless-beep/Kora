@@ -128,13 +128,7 @@ fn build_header<'a>(
             crate::image::ImageVariant::Detail,
         )
     });
-    let avatar = circular_avatar(
-        avatar_handle,
-        &artist.name,
-        avatar_size,
-        theme::text_primary(&iced::Theme::Dark),
-        tokens,
-    );
+    let avatar = circular_avatar(avatar_handle, &artist.name, avatar_size, tokens);
 
     let title = text(artist.name.clone())
         .size(header_metrics.title_size)
@@ -388,7 +382,6 @@ fn circular_avatar(
     handle: Option<&iced::widget::image::Handle>,
     fallback_name: &str,
     size: f32,
-    fallback_text_color: Color,
     tokens: UiTokens,
 ) -> Element<'static, Message> {
     if handle.is_some() {
@@ -399,8 +392,8 @@ fn circular_avatar(
     container(
         text(initial)
             .size((size * 0.22).max(tokens.size(24.0)))
-            .style(move |_theme| iced::widget::text::Style {
-                color: Some(fallback_text_color),
+            .style(|theme| iced::widget::text::Style {
+                color: Some(theme::text_primary(theme)),
             })
             .font(iced::Font::DEFAULT.weight(BOLD_WEIGHT)),
     )

@@ -8,6 +8,7 @@
 //! - Bicubic Hermite Patch mesh gradients
 //! - Image preprocessing (blur, contrast, saturation)
 
+pub mod ambient;
 pub mod background;
 pub mod image_processing;
 pub mod mesh;

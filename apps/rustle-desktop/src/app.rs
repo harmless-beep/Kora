@@ -39,6 +39,7 @@ mod subscription_logic {
         window_hidden
     }
 
+    #[cfg(test)]
     pub fn animation_subscription_enabled(
         window_throttled: bool,
         has_animations: bool,
@@ -46,6 +47,40 @@ mod subscription_logic {
         audio_engine_needs_frames: bool,
     ) -> bool {
         !window_throttled && (has_animations || lyrics_needs_frames || audio_engine_needs_frames)
+    }
+
+    /// Frame cadence for `AnimationTick`. Vsync-rate frames are only needed for
+    /// interactive UI animations; the ambient backdrop and playlist import
+    /// progress are fine at ~30fps. Power saving or a hidden window stops it.
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub enum AnimationCadence {
+        Frames,
+        LowRate,
+        Off,
+    }
+
+    pub fn animation_cadence(
+        window_throttled: bool,
+        power_saving: bool,
+        has_animations: bool,
+        lyrics_needs_frames: bool,
+        audio_engine_needs_frames: bool,
+        importing_playlist: bool,
+    ) -> AnimationCadence {
+        if window_throttled {
+            return AnimationCadence::Off;
+        }
+        if !power_saving {
+            if has_animations || lyrics_needs_frames || audio_engine_needs_frames {
+                return AnimationCadence::Frames;
+            }
+            // Ambient backdrop alone: steady low-rate cadence.
+            return AnimationCadence::LowRate;
+        }
+        if importing_playlist {
+            return AnimationCadence::LowRate;
+        }
+        AnimationCadence::Off
     }
 
     pub fn playback_tick_interval_ms(
@@ -106,6 +141,7 @@ impl App {
         crate::observability::set_runtime_phase(crate::observability::RuntimePhase::Application);
         // 1. Load settings first to initialize locale correctly
         let settings = crate::features::Settings::load();
+        let theme_id = settings.display.effective_theme();
 
         // Clean up orphan temp files from interrupted downloads in the
         // configured (not default) download directory.
@@ -123,7 +159,11 @@ impl App {
         let core = CoreState::new(settings, locale, audio_thread, audio, audio_chain);
         let library = LibraryState::default();
         let playback = PlaybackSessionState::default();
-        let ui = UiState::new();
+        let mut ui = UiState::new();
+        ui.lyrics
+            .textured_bg_shader
+            .set_default_colors(rustle_ui::theme::palette::backdrop(theme_id));
+        ui.ambient = crate::ui::effects::ambient::AmbientBackdropProgram::new(theme_id);
 
         let app = Self {
             core,
@@ -197,7 +237,7 @@ impl App {
                 Ok(cache) => Message::CoverCacheReady(Arc::new(cache)),
                 Err(e) => Message::DatabaseError(AppError::with_message_source(
                     ErrorCode::StorageOpenFailed,
-                    "Rustle could not initialize the cover cache",
+                    "Kora could not initialize the cover cache",
                     e.to_string(),
                 )),
             }),
@@ -214,17 +254,20 @@ impl App {
 
     /// Application theme for a specific window
     pub fn theme(&self, _window_id: iced::window::Id) -> Theme {
-        // Access settings via core state
-        rustle_ui::theme::application(self.core.settings.display.dark_mode)
+        let id = self
+            .ui
+            .theme_preview
+            .unwrap_or_else(|| self.core.settings.display.effective_theme());
+        rustle_ui::theme::application(id)
     }
 
     /// Dynamic window title based on current playback state
     pub fn title(&self, _window_id: iced::window::Id) -> String {
         // Access current song via library state
         if let Some(song) = &self.playback.current_song {
-            format!("Rustle - {}", song.title)
+            format!("Kora - {}", song.title)
         } else {
-            "Rustle - Music".to_string()
+            "Kora - Music".to_string()
         }
     }
 
@@ -284,21 +327,25 @@ impl App {
         let window_throttled = subscription_logic::window_should_throttle(window_hidden);
 
         // 7. Animation subscription
-        // Import finalization must advance even when decorative animations are
-        // disabled. Use a lower frame rate in power saving mode.
-        let animation_sub =
-            if power_saving && !window_throttled && self.ui.importing_playlist.is_some() {
-                iced::time::every(Duration::from_millis(33)).map(Message::AnimationTick)
-            } else if subscription_logic::animation_subscription_enabled(
-                window_throttled,
-                has_animations,
-                lyrics_needs_frames,
-                audio_engine_needs_frames,
-            ) {
+        // The living-theme ambient backdrop animates continuously at a low
+        // cadence; interactive UI animations upgrade to vsync frames. Import
+        // finalization must advance even in power saving mode.
+        let animation_sub = match subscription_logic::animation_cadence(
+            window_throttled,
+            power_saving,
+            has_animations,
+            lyrics_needs_frames,
+            audio_engine_needs_frames,
+            self.ui.importing_playlist.is_some(),
+        ) {
+            subscription_logic::AnimationCadence::Frames => {
                 iced::window::frames().map(Message::AnimationTick)
-            } else {
-                iced::Subscription::none()
-            };
+            }
+            subscription_logic::AnimationCadence::LowRate => {
+                iced::time::every(Duration::from_millis(33)).map(Message::AnimationTick)
+            }
+            subscription_logic::AnimationCadence::Off => iced::Subscription::none(),
+        };
 
         // 8. Playback monitoring
         let playback_sub = if let Some(interval) = subscription_logic::playback_tick_interval_ms(
@@ -404,6 +451,34 @@ mod tests {
         assert!(
             window_should_throttle(true),
             "Only hidden/closed-to-tray windows should use the low cadence"
+        );
+    }
+
+    #[test]
+    fn ambient_backdrop_alone_uses_low_rate_cadence() {
+        assert_eq!(
+            animation_cadence(false, false, false, false, false, false),
+            AnimationCadence::LowRate
+        );
+        assert_eq!(
+            animation_cadence(false, false, true, false, false, false),
+            AnimationCadence::Frames
+        );
+    }
+
+    #[test]
+    fn power_saving_and_hidden_window_stop_ambient_cadence() {
+        assert_eq!(
+            animation_cadence(false, true, false, false, false, false),
+            AnimationCadence::Off
+        );
+        assert_eq!(
+            animation_cadence(false, true, false, false, false, true),
+            AnimationCadence::LowRate
+        );
+        assert_eq!(
+            animation_cadence(true, false, true, true, true, true),
+            AnimationCadence::Off
         );
     }
 
